@@ -105,6 +105,10 @@ export const SKIN_BADGES: Badge[] = [
   { id: 'lateedition', name: 'LATE EDITION', icon: '▤', how: '3 jobs finished inside one hour', progress: lateEditionOf },
   { id: 'solidgold', name: 'SOLID GOLD', icon: '◉', how: 'Found the B-side.', progress: c => (foundOf(c, 'solidgold') ? 1 : 0) },
   { id: 'noir', name: 'THIS MEANS NOIR', icon: '▪', how: 'Found the silent one.', progress: c => (foundOf(c, 'noir') ? 1 : 0) },
+  // NVIDIA's three hidden skins (nvidia-turns.ts), each its own flag (its skin id).
+  { id: 'nv-booth', name: 'THE BOOTH, 1993', icon: '☕', how: 'Found where it started.', progress: c => (foundOf(c, 'nv-booth') ? 1 : 0) },
+  { id: 'nv-kitchen', name: 'KITCHEN KEYNOTE', icon: '♨', how: 'Found the spatulas.', progress: c => (foundOf(c, 'nv-kitchen') ? 1 : 0) },
+  { id: 'nv-compliant', name: 'COMPLIANT EDITION', icon: '▤', how: 'Found the paperwork.', progress: c => (foundOf(c, 'nv-compliant') ? 1 : 0) },
 ]
 export const award = (c: Cred): { cred: Cred; fresh: Badge[]; freshSkin: Badge[] } => {
   const fresh = BADGES.filter(b => !c.badges.includes(b.id) && b.progress(c) >= 1)

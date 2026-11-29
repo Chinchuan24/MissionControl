@@ -311,6 +311,8 @@ declare module 'claude-code' {
       invEra: string
       /** The Boys' mode and when it last switched: `brand|0` or `book|<ms>`. */
       boysMode: string
+      /** NVIDIA's mode and when it last switched: `keynote|0` or `rtx|<ms>`. */
+      nvMode: string
       /** Caliper's setting (dark, light or auto), when it last changed (0 after a restart) and whether the app's theme is light, as `mode|since|appIsLight`. */
       calMode: string
       /** Mission Control's settings, mirrored from `$.store` so the pane redraws. */

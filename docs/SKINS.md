@@ -79,6 +79,21 @@ The Boys (a fan homage that ships with the mod, listed under TV shows) is one sk
 
 The mode is saved; the layout never changes, only the palette and the overlays. It also has fights: Butcher vs Homelander (`offthebooks`) and A-Train vs the progress bar (`race`), played as censored live TV, plus THE AMBUSH. Other live pieces: the APPROVAL RATING (moved by your test pass rate, decaying back to 50/50), the VNN crawl with BREAKING news, the 7SPN test scoreboard, VOUGHT PR spin on failed tools, the milk glass that drains as the context fills. All text reads at 4.5:1 or better in every mode.
 
+## NVIDIA: KEYNOTE, RTX ON
+
+NVIDIA (an unofficial fan parody that ships with the mod, listed under **Parodies**: not affiliated with NVIDIA, our own marks only, no real logos) is one skin with two modes that switch in place:
+
+| Type (the whole prompt, nothing else) | What it does |
+|---|---|
+| `rtx on` | The comparison slider (RTX OFF on the left, RTX ON on the right) sweeps across: RTX ON, glossy and lit, the rails glow, the die and the presenter reflect |
+| `rtx off` | The slider runs back: the KEYNOTE (calm: black, one green, still) |
+
+A prompt that only mentions RTX never switches it. The mode is saved. Its signature is ROUTING: the band is a circuit board, its dividers copper traces; while tools run, data packets ride the rails, a sub-agent's spawn or a finished step routes a bus of three traces across the board (it draws on, glows, then cools back into the copper), and the GPU die's cores light as the job runs (amber tensor tiles at 85% context, a red throttle at 95%). Routes only travel along the rails and the board's free space, never over a number, label or chip. All text reads at 4.5:1 or better in both modes. `/missioncontrol play rtx-on|rtx-off|shipped|route|hot|throttle|turn|post` replays its moments. Now and then a short GPU glitch of its own (a frame resolving from coarse tiles, ray-traced noise clearing, a shader hitch, a generated frame) plays in the board's empty spans, never over text; RTX ON lights every trace.
+
+It has five fights, which follow `/missioncontrol fights` and replay by name: `customs` (customs chase a faceless trench coat and a crate; the coat drops and it is three graphics cards), `rtx-duel` (the presenter against his own flat 2018 self), `highlight-reel` (an unofficial fan reel of dated, public 2024-2025 moments; the only words anyone says are verified quotes), `auction` (one GPU, three bidders, everyone gets one; one of them works) and `slop-shield`. Daily set pieces (`opener`, `oven`, `inspection`, `night-market`, `chimaek`, `gtc`, `ces`, `computex`) and rare roamers play between them, and about fifty typed eggs and thirty event eggs (a receipt at each cost step, RTX OFF on a failed test, a licence desk when a tool is refused) replay under their own ids. Three hidden skins are left for you to find; the roamers drop clues.
+
+The whole skin is a parody about a real company and real public figures, written to stay kind: the people are affectionate costume caricatures, real quotes are only verified ones (under 15 words, attributed), the export-control jokes are paperwork and props (no country, no real person accused of anything), and the market-cap line is a joke about your own session, never real financial data.
+
 ## Motion: what a JSON skin gets
 
 The built-in skins have motion written for them: fights, stand-offs, heads and props that turn, and acts that play by themselves. It is built on a shared engine ([`hooks/stage/README.md`](../hooks/stage/README.md)) and is part of the mod's code, so a skin made from a `.json` file does not get it. What your skin does get:

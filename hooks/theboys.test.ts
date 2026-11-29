@@ -212,7 +212,8 @@ test('secret flag: SOLID GOLD and the shared samurai flag are independent both w
   expect(card2).not.toContain('>THIS MEANS NOIR<')
   // Another skin's card never counts the skin-only badge.
   expect(goldOnly.badges.length).toBe(0)
-  expect(SKIN_BADGES.map(b => b.id)).toEqual(['lateedition', 'solidgold', 'noir'])
+  // The Boys' three first; NVIDIA's hidden skins add their own after them (phase 2B), each its own flag.
+  expect(SKIN_BADGES.map(b => b.id)).toEqual(['lateedition', 'solidgold', 'noir', 'nv-booth', 'nv-kitchen', 'nv-compliant'])
   // LATE EDITION: three jobs inside an hour, not a clock window.
   const late = award({ ...BLANK_CRED, jobTimes: [NOW, NOW + 20 * 60_000, NOW + 50 * 60_000] }).cred
   expect(late.skinBadges).toContain('lateedition')

@@ -1,0 +1,94 @@
+{
+  "$schema": "./skin.schema.json",
+  "id": "nvidia",
+  "name": "NVIDIA",
+  "description": "Unofficial fan parody, not affiliated with NVIDIA: green silicon, black leather, and every core lights as you work.",
+  "font": "-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Ubuntu,Cantarell,'Noto Sans','Liberation Sans',sans-serif",
+  "corners": "round",
+  "dark": true,
+  "colors": {
+    "accent": "#76B900",
+    "accent2": "#B4F03C",
+    "done": "#4FE3C5",
+    "warn": "#FFB627",
+    "alert": "#FF5B4A",
+    "meter": "#76B900",
+    "text": "#F1F5EC",
+    "subtext": "#B7C3AD",
+    "muted": "#8C9A83",
+    "tile": "#0B0E0A",
+    "track": "#1B2317",
+    "line": "#2A3524",
+    "grid": "#0F140D"
+  },
+  "boss": [
+    "#76B900",
+    "#B4F03C",
+    "#F1F5EC",
+    "#7FE7FF",
+    "#76B900"
+  ],
+  "roles": [
+    "#B4F03C",
+    "#7FE7FF",
+    "#FFB627",
+    "#C9A7FF",
+    "#F1F5EC",
+    "#4FE3C5",
+    "#FF9A8A",
+    "#E6C76A"
+  ],
+  "effects": {
+    "scanlines": false,
+    "glitch": false
+  },
+  "backdrop": {
+    "fill": "#050705",
+    "pattern": "dots",
+    "ink": "rgba(118,185,0,.06)"
+  },
+  "chat": true,
+  "words": [
+    "Lighting up cores",
+    "Compiling kernels",
+    "Warming the tensor cores",
+    "Routing traces",
+    "Taping out",
+    "Polishing the leather",
+    "Rehearsing the keynote",
+    "Scaling the cluster",
+    "Buying more GPUs",
+    "Saving by buying more",
+    "Doubling the cores",
+    "Overclocking",
+    "Ray tracing the answer",
+    "Racking servers",
+    "Cooling the datacenter",
+    "Fabbing the wafer",
+    "Binning the dies",
+    "Shipping to the AI factory",
+    "Benchmarking",
+    "Spinning up the fans"
+  ],
+  "toolWords": {
+    "Read": "Fetch",
+    "Grep": "Scan",
+    "Glob": "Enumerate",
+    "LS": "Enumerate",
+    "Edit": "Patch",
+    "MultiEdit": "Patch",
+    "NotebookEdit": "Patch",
+    "Write": "Flash",
+    "Bash": "Launch kernel",
+    "PowerShell": "Launch kernel",
+    "Agent": "Add a GPU",
+    "WebFetch": "Pull over PCIe",
+    "WebSearch": "Query the cloud",
+    "ToolSearch": "Load drivers"
+  },
+  "tabs": {
+    "mission": "▦︎ Mission Control",
+    "skins": "▦︎ Skins"
+  },
+  "cast": "nvidia"
+}
