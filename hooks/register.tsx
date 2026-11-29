@@ -6843,7 +6843,8 @@ const slimBandSvg = (OW: number, d: HudData): string => {
     })
     const sx = x0 + pipsN * 13 + 10
     s.push(Vl(sx, ya, cnt))
-    s.push(Bd(sx + cntW + 10, ya, said(sx + cntW + 10, ya, fitW(d.stepText, 11.5, Math.max(0, crewLeft - 12 - (sx + cntW + 10))))))
+    // fitted with 8% to spare: a theme sans drawn heavier than its model (Edgerunners 2) still keeps clear of the crew and "+N"
+    s.push(Bd(sx + cntW + 10, ya, said(sx + cntW + 10, ya, fitW(d.stepText, 11.5, Math.max(0, crewLeft - 12 - (sx + cntW + 10)) / 1.08))))
   }
   // ---- row B: tip left, totals right; the corner is the smiley's
   const yb = 123
@@ -7321,7 +7322,9 @@ const hudLines = (W: number, d: HudData): string => {
   const left = ss.cacheLeft
   const cacheText0 = ss.isBusy ? 'warm' : left === null ? '—' : left === 0 ? 'expired' : left > 600 ? '60 min' : '00:00'
   const cacheStart = W - 14 - 64 - 8 - textWidth(cacheText0, 12) - 10 - textWidth('⧗ CACHE', 9.5) - 14
-  const cellW = ([k, v]: [string, string, string]) => textWidth(k, 9.5) + 6 + textWidth(v, 12) + 22
+  // The key is drawn letter-spaced (.4 a glyph): its value starts past that too.
+  const keyW = (k: string) => textWidth(k, 9.5) + [...k].length * 0.4
+  const cellW = ([k, v]: [string, string, string]) => keyW(k) + 6 + textWidth(v, 12) + 22
   // Drop the least needed first: the turn's cost, then the speed, then the total.
   const keep = [...cells]
   const fits = () => crabX + keep.reduce((n, cell) => n + cellW(cell), 0) - 22 <= cacheStart
@@ -7334,7 +7337,7 @@ const hudLines = (W: number, d: HudData): string => {
   for (const [k, v, tone] of keep) {
     if (!hasCache && cx + cellW([k, v, tone]) - 22 > W - 14) break
     out.push(`<text class="m" x="${cx}" y="${y6 + 14}" font-family="${FONT}" font-size="9.5" letter-spacing=".4">${xml(k)}</text>
-<text x="${cx + textWidth(k, 9.5) + 6}" y="${y6 + 14}" font-family="${FONT}" font-size="12" font-weight="800" ${tone === c.text ? 'class="t"' : `fill="${tone}"`} font-variant-numeric="tabular-nums">${xml(v)}</text>`)
+<text x="${cx + keyW(k) + 6}" y="${y6 + 14}" font-family="${FONT}" font-size="12" font-weight="800" ${tone === c.text ? 'class="t"' : `fill="${tone}"`} font-variant-numeric="tabular-nums">${xml(v)}</text>`)
     cx += cellW([k, v, tone])
   }
   if (!hasCache) return out.join('\n')
