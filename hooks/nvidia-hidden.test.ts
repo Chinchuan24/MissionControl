@@ -140,7 +140,9 @@ test('nvidia hidden: COMPLIANT EDITION lights 1 in 4 cores (3 of every 12), the 
 test('nvidia rtx: RTX ON draws a reflection, speculars and one stepped sweep; KEYNOTE draws none; cheap; stops under reduced motion', () => {
   resetNvTurn()
   const o: ExtraArgs = { W: 1247, H: 140, surface: 'band', at: NOW, ctxPct: 40, working: true, stage: STAGE }
-  const g = rtxLayer('rtx', o)
+  // the gloss alone (rtxLayer also carries the glitch bursts, nvidia-glitch.test.ts)
+  const g = bandGloss({ W: 1247, H: 140, stage: STAGE })
+  expect(rtxLayer('rtx', o)).toContain('data-nv="gloss"')
   expect(g).toContain('data-nv="reflection"')
   expect(g).toContain('data-nv="gloss"')
   expect(rtxLayer('keynote', o)).toBe('')

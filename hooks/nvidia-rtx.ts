@@ -14,6 +14,8 @@ import { px } from './invincible'
 import { NV_JENSEN_BUST } from './nvidia-sprites'
 import { detourRects } from './nvidia-trace'
 import { turnLayer } from './nvidia-turns'
+import { nvHush } from './nvidia-show'
+import { nvActDrawn } from './nvidia-room'
 import * as light from './stage/light'
 import type { ExtraArgs } from './themes'
 
@@ -29,7 +31,7 @@ export const reflection = (): string => {
 
 /** The band's gloss for RTX ON (W by H): a glass sheen over the board, lit rails and gutters, the die's glass and glare, the
  *  reflection, a ray-tinted rim along the top edge, and the stepped sweep through the clear parts only. All static but the sweep. */
-export const bandGloss = (o: { W: number; H: number; stage?: ExtraArgs['stage'] }): string => {
+export const bandGloss = (o: { W: number; H: number; stage?: ExtraArgs['stage']; lite?: boolean }): string => {
   const P = pal('rtx')
   const { W, H } = o
   const dieEnd = o.stage?.wide?.keep[0]?.[0] ?? Math.round(W * 0.55)
@@ -49,7 +51,9 @@ export const bandGloss = (o: { W: number; H: number; stage?: ExtraArgs['stage'] 
   const dw = Math.max(0, dieEnd - 64)
   if (dw > 20) s += `<rect x="64.5" y="62.3" width="${r1(dw - 1)}" height=".8" fill="${P.ray}" opacity=".7"/><rect x="64.5" y="63" width="${r1(dw - 1)}" height="6" fill="url(#nvxgl)"/><path d="M${r1(64 + dw * 0.16)} 62.5h12l-6 15h-12zM${r1(64 + dw * 0.16 + 22)} 62.5h4l-6 15h-4z" fill="#FFFFFF" opacity=".12"/>`
   // the stage edge under the bust turns to a glossy floor line, and the reflection under it
-  s += `<rect x="17" y="76" width="40" height="1" fill="url(#nvxsp)"/>${reflection()}`
+  s += `<rect x="17" y="76" width="40" height="1" fill="url(#nvxsp)"/>${o.lite ? '' : reflection()}`
+  // `lite`: while a fight or a big act owns the band or is drawn ahead on it, the reflection and the sweep step aside (~3.5 k)
+  if (o.lite) return `<g pointer-events="none" data-nv="gloss">${s}</g>`
   // the sweep: a wide ray-tinted glint every 40 s through the band's free rects, the rails and the die only
   const rects = o.stage ? detourRects(W, H, o.stage) : []
   const clip = `<clipPath id="nvxcl">${rects.map(([x, y, w, h]) => `<rect x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}"/>`).join('')}<rect x="14" y="${R1 - 3}" width="${W - 28}" height="4"/><rect x="14" y="${R2 - 3}" width="${W - 28}" height="4"/>${dw > 20 ? `<rect x="64" y="62" width="${r1(dw)}" height="16"/>` : ''}</clipPath>`
@@ -77,8 +81,10 @@ export const paneGloss = (o: { W: number; H: number; card?: string }): string =>
  * look hands back to NVIDIA. '' in KEYNOTE at rest.
  */
 export const rtxLayer = (m: NvMode, o: ExtraArgs): string => {
-  const turn = m === 'keynote' || m === 'rtx' ? turnLayer(m, { W: o.W, H: o.H, at: o.at, surface: o.surface, ...(o.card ? { card: o.card } : {}), ...(o.stage ? { stage: o.stage } : {}) }) : ''
+  const look = m === 'keynote' || m === 'rtx'
+  // the way-back turn of a hidden look, both modes (the GPU glitch is its own call in nvExtras: nvidia-glitch.ts glitchLayer)
+  const turn = look ? turnLayer(m, { W: o.W, H: o.H, at: o.at, surface: o.surface, ...(o.card ? { card: o.card } : {}), ...(o.stage ? { stage: o.stage } : {}) }) : ''
   if (m !== 'rtx') return turn
-  const gloss = o.surface === 'band' ? (o.party ? '' : bandGloss({ W: o.W, H: o.H, ...(o.stage ? { stage: o.stage } : {}) })) : paneGloss({ W: o.W, H: o.H, ...(o.card ? { card: o.card } : {}) })
+  const gloss = o.surface === 'band' ? (o.party ? '' : bandGloss({ W: o.W, H: o.H, ...(o.stage ? { stage: o.stage } : {}), lite: nvHush(o.at, Boolean(o.working)) || nvActDrawn(o.at, Boolean(o.working)) })) : paneGloss({ W: o.W, H: o.H, ...(o.card ? { card: o.card } : {}) })
   return gloss + turn
 }

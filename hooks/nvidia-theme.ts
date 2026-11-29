@@ -11,6 +11,7 @@ import { nvActAt } from './nvidia-eggs'
 // phase 2B (nvidia-fights branch): the director's acts, RTX ON's gloss, the pane's route events
 import { noteNvWorking, nvSlotAct } from './nvidia-fights'
 import { rtxLayer } from './nvidia-rtx'
+import { glitchLayer } from './nvidia-glitch'
 import { paneRouteLayer } from './nvidia-panetrace'
 import { NV_SWAP_MS, noteNv, nvFeed, nvMode, nvSince, nvTyped, setNvFeed, swapLive } from './nvidia-show'
 import { Act } from './stage/timeline'
@@ -115,7 +116,7 @@ export const nvExtras = (m: NvMode) => (o: ExtraArgs): string => {
   if (swapping) out.push(swapLayer(o.W, o.H, m, since, o.surface, o.card ?? ''))
   // phase 2B: RTX ON's gloss and the pane's route events (under every act)
   if (o.surface === 'band') noteNvWorking(Boolean(o.working))
-  out.push(rtxLayer(m, o), paneRouteLayer(m, o))
+  out.push(rtxLayer(m, o), glitchLayer(m, o), paneRouteLayer(m, o))
   if (o.surface === 'band' && o.stage) {
     if (!o.party) out.push(traceLayer({ W: o.W, H: o.H, at: o.at, m, working: Boolean(o.working), ctxPct: o.ctxPct, stage: o.stage }))
     if (m === 'rtx' && !o.party && !swapping) {
