@@ -115,7 +115,7 @@ export const rail = (x1: number, y1: number, x2: number, y2: number, m: NvMode):
   // the chamfer: the trace leaves each via at 45° for 3 px (a little kink), then runs straight
   const d = v ? `M${r1(ax)} ${r1(ay)}v${r1(by - ay)}` : `M${r1(ax)} ${r1(ay - 2)}l2.5 2H${r1(bx - 2.5)}l2.5 -2`
   const via = (x: number, y: number) => `<circle cx="${r1(x)}" cy="${r1(y)}" r="2" fill="${P.bg}" stroke="${P.via}" stroke-width="1.2"/>`
-  const glow = m === 'rtx' ? `<path d="${d}" fill="none" stroke="${P.a}" stroke-width="3" stroke-opacity=".18"/>` : ''
+  const glow = m === 'rtx' ? `<path d="${d}" fill="none" stroke="${P.a}" stroke-width="3" stroke-opacity=".26"/>` : ''
   return `<g data-nv="rail">${glow}<path d="${d}" fill="none" stroke="${P.copper}" stroke-width="1.3"/>${v ? '' : `${via(ax, ay - 2)}${via(bx, by - 2)}`}</g>`
 }
 
@@ -273,6 +273,8 @@ export const die = (x: number, _y: number, w: number, pct: number, m: NvMode, o:
   }
   cores += `<rect x="${r1(cx)}" y="${y0}" width="${r1(fullW)}" height="11" fill="url(#${id})"/>`
   s += `<g${working ? '' : ' opacity=".7"'}>${cores}</g>`
+  // RTX ON: the die reflects in the glossy board under it (a faded copy of its lit cores, static)
+  if (m === 'rtx' && litW > 0) s += `<rect x="${r1(cx)}" y="${DIE_Y + DIE_H + 1.5}" width="${r1(litW)}" height="3" fill="${litCol}" opacity=".22"/><rect x="${r1(cx)}" y="${DIE_Y + DIE_H + 4.5}" width="${r1(litW)}" height="1.5" fill="${litCol}" opacity=".1"/>`
   // 95%: three 1 px heat wisps step above the die's top edge (inside y 58-62, clear of the title's descenders)
   if (throttle && working && litW > 12) {
     let d = ''
