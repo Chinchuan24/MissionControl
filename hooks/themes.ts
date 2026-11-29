@@ -43,6 +43,7 @@ import type { Fx } from './bettercallsaul-fx'
 import { invTheme } from './invincible-theme'
 import { calTheme } from './caliper-theme'
 import { boysTheme } from './theboys-theme'
+import { nvTheme } from './nvidia-theme'
 import { roamPlan } from './roamer'
 import type { HackArgs } from './edgerunners2-hack'
 import { ER_CAPRI } from './cast'
@@ -58,7 +59,7 @@ import { CAPRI_SWITCH, D_SWITCH, er2FightBand, er2FightPane, fightLive, fightMee
 /** What the log card knows of the clock (Edgerunners 2's tape: it runs while a job works, rewinds on a new beat, CUT! when done). */
 export type LogNow = { at: number; working?: boolean; doneAt?: number }
 export type FigureCtx = { at: number; ctxPct: number; party?: boolean; fx?: { kind: string; at: number }; /** A job is running. */ working?: boolean; /** The job's progress, 0 to 100 (absent before a plan). */ progress?: number; /** When the last job's celebration began (Better Call Saul's glance). */ partyAt?: number; /** At rest after a step failed (the Mentalist sets his cup down). */ failed?: boolean }
-export type ThemeKey = 'mentalist' | 'redjohn' | 'breakingbad' | 'heisenberg' | 'edgerunners2' | 'capricorn' | 'bettercallsaul' | 'gene' | 'invincible' | 'invincible2' | 'caliper' | 'caliperlight' | 'boys' | 'boys2' | 'solidgold' | 'boysnoir'
+export type ThemeKey = 'mentalist' | 'redjohn' | 'breakingbad' | 'heisenberg' | 'edgerunners2' | 'capricorn' | 'bettercallsaul' | 'gene' | 'invincible' | 'invincible2' | 'caliper' | 'caliperlight' | 'boys' | 'boys2' | 'solidgold' | 'boysnoir' | 'nvidia' | 'nvidia2'
 /** The pane cards a roaming act can belong to: the level card, the task card, the log. */
 export type PaneCard = 'cred' | 'task' | 'log'
 /** What a theme's rare scheduled eggs know (all from the clock, so an idle draw still shows them). */
@@ -479,6 +480,9 @@ export const THEMES: Record<ThemeKey, ThemeEggs> = {
   boys2: boysTheme('book'),
   solidgold: boysTheme('gold'),
   boysnoir: boysTheme('noir'),
+  // NVIDIA (unofficial fan parody): KEYNOTE and RTX ON, one skin, two modes.
+  nvidia: nvTheme('keynote'),
+  nvidia2: nvTheme('rtx'),
   caliperlight: calTheme('light'),
   bettercallsaul: saulTheme(false),
   gene: saulTheme(true),

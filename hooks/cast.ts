@@ -14,6 +14,7 @@
 
 import { TB_ATRAIN, TB_BUTCHER, TB_FRENCHIE, TB_HOMELANDER, TB_HUGHIE, TB_KIMIKO, TB_NOIR, TB_SOLDIERBOY, TB_STARLIGHT } from './theboys-sprites'
 import { INV_AGENT, INV_AGENT2, INV_AGENT3, INV_ALLEN, INV_BATTLEBEAST, INV_CECIL, INV_DEBBIE, INV_EVE, INV_KATE, INV_MARK, INV_MARK_S3, INV_OMNI, INV_RAE, INV_REX, INV_SAMSON } from './invincible-sprites'
+import { NV_BOT, NV_BOT_ARTIST, NV_BOT_BANKER, NV_BOT_CAREFUL, NV_BOT_EXPLORE, NV_BOT_FABLE, NV_BOT_HEAVY, NV_BOT_LIGHT, NV_BOT_OTHER, NV_BOT_WRITER, NV_JENSEN_IDLE } from './nvidia-sprites'
 
 export type Sprite = {
   rows: string[]
@@ -3887,6 +3888,14 @@ const BOYS_CAST = (boss: Sprite, bossName: string, name: string): Cast => ({
   roles: { explore: TB_HUGHIE, fable: TB_SOLDIERBOY, heavy: TB_BUTCHER, careful: TB_STARLIGHT, medium: TB_FRENCHIE, light: TB_ATRAIN, artist: TB_KIMIKO, writer: TB_STARLIGHT, banker: TB_NOIR, other: TB_KIMIKO },
   crew: [TB_HUGHIE, TB_FRENCHIE, TB_KIMIKO],
 })
+// NVIDIA's cast: one roles table for both modes.
+const NV_CAST = (name: string): Cast => ({
+  name,
+  bossName: 'Jensen',
+  boss: NV_JENSEN_IDLE,
+  roles: { light: NV_BOT_LIGHT, medium: NV_BOT, heavy: NV_BOT_HEAVY, careful: NV_BOT_CAREFUL, explore: NV_BOT_EXPLORE, fable: NV_BOT_FABLE, artist: NV_BOT_ARTIST, writer: NV_BOT_WRITER, banker: NV_BOT_BANKER, other: NV_BOT_OTHER },
+  crew: [NV_BOT, NV_BOT_CAREFUL, NV_BOT_HEAVY],
+})
 export const CASTS: Record<string, Cast> = {
   // David leads; Lucy, Maine, Rebecca, Kiwi, Dorio, Pilar, Falco and Johnny take the roles.
   runners: { name: 'Edgerunners', bossName: 'David', boss: DAVID, roles: CREW_ROLES, crew: [CHOOM, GANGER, NEON] },
@@ -4039,6 +4048,9 @@ export const CASTS: Record<string, Cast> = {
   boys2: BOYS_CAST(TB_BUTCHER, 'Butcher', 'The Boys (off book)'),
   solidgold: BOYS_CAST(TB_SOLDIERBOY, 'Soldier Boy', 'SOLID GOLD'),
   boysnoir: BOYS_CAST(TB_NOIR, 'Black Noir', 'THIS MEANS NOIR'),
+  // NVIDIA (unofficial fan parody): the keynote presenter fronts the band; the crew are GPU-bots, one body in SKU trims by role.
+  nvidia: NV_CAST('NVIDIA'),
+  nvidia2: NV_CAST('NVIDIA (RTX ON)'),
   // Edgerunners 2 (fan homage): D leads, Roman, Talia, Weak and Jessie work, the Kings and the teal-jacket runners back them.
   edgerunners2: {
     name: 'Edgerunners 2',

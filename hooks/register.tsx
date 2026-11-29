@@ -30,6 +30,9 @@ import { ERA1, ERA2, TITLE_WORDS as INV_WORDS } from './invincible'
 import { BOOK as TB_BOOK, BRAND as TB_BRAND, GOLD as TB_GOLD, NOIR as TB_NOIR } from './theboys'
 import type { Mode as BoysMode } from './theboys'
 import { GREETINGS as TB_GREETINGS, noteTurn as tbNoteTurn } from './theboys-theme'
+import { BOSS as NV_BOSS, KEYNOTE as NV_KEYNOTE, ROLES as NV_ROLES, RTX as NV_RTX, TOOLS as NV_TOOLS, WORDS as NV_WORDS } from './nvidia'
+import { nvFx, nvSince, rtxWord, setNvFeed, setNvModeState, takeNvMode } from './nvidia-show'
+import { fireNvTyped, matchNvTyped, nvEvent } from './nvidia-eggs'
 import { COST_STEPS as TB_COST_STEPS, CURTAIN_RE as TB_CURTAIN_RE, CURTAIN_UP_RE as TB_CURTAIN_UP_RE, IDLE_NAP_MS as TB_IDLE_MS, idleFor as tbIdleFor, isCompaction as tbIsCompaction, isNight as tbIsNight, localDay as tbDay, noteBusy as tbNoteBusy, quiet as tbQuiet, resetEvents as tbResetEvents, resetShow as tbResetShow, toolEnd as tbToolEnd, toolStart as tbToolStart } from './theboys-show'
 import { REPLAYS as TB_REPLAYS, comebackDue as tbComebackDue, markComeback as tbMarkComeback, SPIN_BOOK, SPIN_BRAND, SPIN_GOLD, SPIN_NOIR, TOOLS_BRAND as TB_TOOLS, TOOLS_GOLD as TB_TOOLS_GOLD, boysEvent, errRun as tbErrRun, inFlight as tbInFlight, toolOk as tbToolOk, fireTyped as tbFire, parseCounts, prToast, resetBoys, scoreEnd, scoreStop as tbScoreStop, boysState, setBoysFx, setInFlight, toastOk as tbToastOk, typed as tbTyped } from './theboys-eggs'
 import { VERBS as INV_VERBS } from './invincible-cards'
@@ -2026,7 +2029,39 @@ const NOIR_SKIN: Skin = {
   tabs: { mission: '▪\uFE0E Mission Control', skins: '▪\uFE0E Skins' },
 }
 
-const BUILT_IN_SKINS: Skin[] = [DEFAULT_SKIN, CRAB_SKIN, CALIPER_SKIN, MENTALIST_SKIN, BREAKING_BAD_SKIN, CYBER_SKIN, ARASAKA_SKIN, LUCY_SKIN, SAMURAI_SKIN, RED_JOHN_SKIN, HEISENBERG_SKIN, BETTER_CALL_SAUL_SKIN, GENE_SKIN, INVINCIBLE_SKIN, BOYS_SKIN, SOLIDGOLD_SKIN, NOIR_SKIN, EDGERUNNERS2_SKIN, CAPRICORN_SKIN]
+// NVIDIA (an unofficial fan parody, not affiliated with NVIDIA): a graphics card's circuit board. One skin, two modes that switch
+// in place: KEYNOTE (calm, the default) and RTX ON (glossy and lit), typed `rtx on` / `rtx off` as the WHOLE prompt. `dark: true` so
+// the mode's own colours always paint. Our own marks only: no real logo, wordmark or brand asset (skins/README.md).
+type NvMode = 'keynote' | 'rtx'
+const nvPal = (m: NvMode) => (m === 'rtx' ? NV_RTX : NV_KEYNOTE)
+const nvColors = (m: NvMode): SkinColors => {
+  const P = nvPal(m)
+  return { accent: P.a, accent2: P.a2, done: P.done, warn: P.warn, alert: P.alert, meter: P.a, text: P.text, subtext: P.sub, muted: P.muted, tile: P.tile, track: P.track, line: P.line, grid: P.grid }
+}
+const nvLook = (k: Skin, m: NvMode): Skin => {
+  const P = nvPal(m)
+  return { ...k, cast: m === 'rtx' ? 'nvidia2' : 'nvidia', colors: nvColors(m), backdrop: { fill: P.bg, pattern: 'dots', ink: m === 'rtx' ? 'rgba(142,224,0,.07)' : 'rgba(118,185,0,.06)' } }
+}
+const NV_SKIN: Skin = {
+  id: 'nvidia',
+  cast: 'nvidia',
+  name: 'NVIDIA',
+  description: 'Unofficial fan parody, not affiliated with NVIDIA: green silicon, black leather, and every core lights as you work.',
+  font: "-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Ubuntu,Cantarell,'Noto Sans','Liberation Sans',sans-serif",
+  corners: 'round',
+  dark: true,
+  colors: nvColors('keynote'),
+  boss: [...NV_BOSS],
+  roles: [...NV_ROLES],
+  effects: { scanlines: false, glitch: false },
+  chat: true,
+  words: [...NV_WORDS],
+  toolWords: NV_TOOLS,
+  backdrop: { fill: NV_KEYNOTE.bg, pattern: 'dots', ink: 'rgba(118,185,0,.06)' },
+  tabs: { mission: '▦\uFE0E Mission Control', skins: '▦\uFE0E Skins' },
+}
+
+const BUILT_IN_SKINS: Skin[] = [DEFAULT_SKIN, CRAB_SKIN, CALIPER_SKIN, MENTALIST_SKIN, BREAKING_BAD_SKIN, CYBER_SKIN, ARASAKA_SKIN, LUCY_SKIN, SAMURAI_SKIN, RED_JOHN_SKIN, HEISENBERG_SKIN, BETTER_CALL_SAUL_SKIN, GENE_SKIN, INVINCIBLE_SKIN, BOYS_SKIN, SOLIDGOLD_SKIN, NOIR_SKIN, NV_SKIN, EDGERUNNERS2_SKIN, CAPRICORN_SKIN]
 
 // Only plain colour and font values reach the drawings: a skin file cannot
 // smuggle markup into an Svg.
@@ -2112,6 +2147,17 @@ const boysUnpack = (v: string): { mode: 'brand' | 'book'; since: number } => {
 let BOYS_MODE: { mode: 'brand' | 'book'; since: number } = { mode: 'brand', since: 0 }
 // When SOLID GOLD was put on or taken off (its own transition), 0 after a restart.
 let BOYS_GOLD_SINCE = 0
+// NVIDIA's mode, KEYNOTE or RTX ON, switched in place by typing `rtx on` / `rtx off` as the whole prompt. `since` pins the
+// comparison-slider swap and is 0 after a restart; the store keeps the mode. nvidia-show.ts holds the same state for the drawers.
+const nvModeAtom = atom({ plugin: 'crab-progress', key: 'nvMode' } as const, 'keynote|0')
+const nvUnpack = (v: string): { mode: NvMode; since: number } => {
+  const [mode, since] = v.split('|')
+  return { mode: mode === 'rtx' ? 'rtx' : 'keynote', since: Number(since) || 0 }
+}
+let NV_MODE: { mode: NvMode; since: number } = { mode: 'keynote', since: 0 }
+const isNv = (): boolean => SKIN.id === 'nvidia'
+// The step count last seen on the band (a step turning done sends a route from the die to its pad).
+let NV_STEPS_DONE = -1
 /** What each fight level means, in the command's answer. */
 const FIGHT_SAID: Record<FightLevel, string> = { often: 'a fight every 7-10 min while a job runs, every 15-20 min at rest', normal: 'a fight every 15-20 min while a job runs', rare: 'a fight every 30-45 min while a job runs', off: 'none by themselves; /missioncontrol play <name> still replays one' }
 // The Boys' spoiler setting (`boysSpoilers`, OFF by default): the finale and death eggs act only while it is on.
@@ -2140,7 +2186,7 @@ let TB_LINT_FAILED = false
 const boysSwapAt = (): number | undefined => (SKIN.id === 'solidgold' || SKIN.id === 'noir' ? (BOYS_GOLD_SINCE > 0 ? BOYS_GOLD_SINCE : undefined) : BOYS_MODE.since > 0 ? BOYS_MODE.since : undefined)
 // Better Call Saul / GENE: when the switch word (takavic, saul goodman) last swapped them (0: never), for the colour drain / flood.
 let BCS_SWAP = 0
-const swapAtNow = (): number | undefined => (isInv() && INV_ERA.since > 0 ? INV_ERA.since : isBoys() ? boysSwapAt() : (SKIN.id === 'better-call-saul' || SKIN.id === 'gene') && BCS_SWAP > 0 ? BCS_SWAP : undefined)
+const swapAtNow = (): number | undefined => (isInv() && INV_ERA.since > 0 ? INV_ERA.since : isBoys() ? boysSwapAt() : isNv() ? (nvSince() > 0 ? nvSince() : undefined) : (SKIN.id === 'better-call-saul' || SKIN.id === 'gene') && BCS_SWAP > 0 ? BCS_SWAP : undefined)
 // Caliper's setting (dark, light, auto; only this is stored) and the app's theme from /config (for auto). The atom packs
 // `mode|since|appIsLight` for the drawers; `since` is 0 after a restart. The resolved face is never stored.
 const calMode = atom({ plugin: 'crab-progress', key: 'calMode' } as const, 'auto|0|0')
@@ -2594,6 +2640,8 @@ function applySkin(k: Skin): void {
   if (k.id === 'the-boys') k = boysLook(k, BOYS_MODE.mode)
   if (k.id === 'solidgold') k = boysLook(k, 'gold')
   if (k.id === 'noir') k = boysLook(k, 'noir')
+  // NVIDIA's mode: KEYNOTE or RTX ON, the same skin.
+  if (k.id === 'nvidia') k = nvLook(k, NV_MODE.mode)
   // Caliper's face: dark, light, or the app's (auto).
   if (k.id === 'caliper') {
     k = calFaceOf(k, calFace())
@@ -2630,6 +2678,20 @@ async function setBoysMode($: EngineInterface, mode: 'brand' | 'book'): Promise<
   await update($, boysModeAtom, () => `${mode}|${now}`)
   if (SKIN.id === 'the-boys') applySkin(SKINS.get('the-boys') ?? BOYS_SKIN)
   $.ui.toast(TB_GREETINGS[mode])
+  return true
+}
+// NVIDIA's mode: KEYNOTE or RTX ON. Writes the state, redraws in the mode's palette and starts the comparison slider (pinned).
+async function setNvMode($: EngineInterface, mode: NvMode): Promise<boolean> {
+  if (NV_MODE.mode === mode) return false
+  const now = await $.clock.now().catch(() => Date.now())
+  NV_MODE = { mode, since: now }
+  setNvModeState(mode, now)
+  await $.store.set('nvMode', mode).catch(() => undefined)
+  await update($, nvModeAtom, () => `${mode}|${now}`)
+  if (isNv()) applySkin(SKINS.get('nvidia') ?? NV_SKIN)
+  $.ui.toast(mode === 'rtx' ? 'RTX ON.' : 'RTX OFF. Back to the keynote.')
+  await update($, bandTick, () => now).catch(() => undefined)
+  await update($, paneTick, () => now).catch(() => undefined)
   return true
 }
 // Puts on (or takes off) SOLID GOLD, the hidden skin: the transition is pinned to now.
@@ -2788,6 +2850,12 @@ async function useSkin($: EngineInterface): Promise<Skin> {
   const m = er2Unpack(await read($, er2Mode))
   const mi = invUnpack(await read($, invEra))
   const mc = calUnpack(await read($, calMode))
+  const mn = nvUnpack(await read($, nvModeAtom))
+  if (mn.mode !== NV_MODE.mode || mn.since !== NV_MODE.since) {
+    NV_MODE = mn
+    setNvModeState(mn.mode, mn.since)
+    if (id === SKIN.id && id === 'nvidia') applySkin(SKINS.get(id) ?? NV_SKIN)
+  }
   const mb = boysUnpack(await read($, boysModeAtom))
   if (mb.mode !== BOYS_MODE.mode || mb.since !== BOYS_MODE.since) {
     BOYS_MODE = mb
@@ -6404,6 +6472,7 @@ const running4 = (running: number, at: number): void => {
     // E13: 4+ in flight sends A-Train across (TURBO RUSH); the streak stays while they run.
     if (running >= 4 && was < 4) boysEvent('turbo', { at, mode: boysWorn() })
   }
+  if (isNv()) setNvFeed({ inFlight: running })
 }
 // A pane card with the theme's per-card roaming acts (Mike peeks at the log, sits on the task card) and rare eggs spliced in.
 const paneCard = (src: string, th: ThemeEggs, card: 'cred' | 'task' | 'log', at: number, ctxPct: number, party: boolean, working = false): string => {
@@ -6730,6 +6799,11 @@ const slimBandSvg = (OW: number, d: HudData): string => {
     title: [tx - 3, 39, titleW + 6, 22],
     // The band's words in the span (the activity, the step's words, the tip): an act that can route around them does.
     text: words,
+  }
+  if (isNv()) {
+    setNvFeed({ at: d.at, ctxPct: d.ctxPct, limitPct: d.limitPct ?? 0, burn: d.burnPerMin, totalUsd: d.session.total })
+    if (NV_STEPS_DONE >= 0 && stepDone > NV_STEPS_DONE && d.isWorking) nvFx('step', d.at, { i: stepDone - 1 })
+    NV_STEPS_DONE = stepDone
   }
   const extras = th.extras ? th.extras({ W, H, surface: 'band', stage, at: d.at, ctxPct: d.ctxPct, ...(d.isWorking && d.taskFrom ? { job: { at: d.taskFrom, n: d.today.tasks } } : {}), ...(d.isParty ? { party: true, ...(d.partyAt !== undefined ? { partyAt: d.partyAt } : {}) } : {}), ...(BCS_UNPLUG_AT !== undefined ? { unplugAt: BCS_UNPLUG_AT } : {}), ...(activeFx() ? { fx: activeFx() as { kind: string; at: number } } : {}), working: d.isWorking, ...(swapAtNow() !== undefined ? { swapAt: swapAtNow() } : {}), task: d.title, titleW }) : ''
   const body = `${s.join('\n')}${extras}${d.isParty ? th.cheer(W, H, FONT, c, d.partyAt, stage) : ''}${d.isParty && th.roamer?.hushParty ? '' : roam}${trLayer}`
@@ -7879,6 +7953,10 @@ export const register: Register = (on, options) => {
     BOYS_SPOILERS = (await $.store.get('boysSpoilers').catch(() => undefined)) === true
     setFightLevel(cleanFightLevel(await $.store.get('fightLevel').catch(() => undefined)))
     await update($, boysModeAtom, () => `${BOYS_MODE.mode}|0`)
+    NV_MODE = { mode: (await $.store.get('nvMode').catch(() => undefined)) === 'rtx' ? 'rtx' : 'keynote', since: 0 }
+    setNvModeState(NV_MODE.mode, 0)
+    NV_STEPS_DONE = -1
+    await update($, nvModeAtom, () => `${NV_MODE.mode}|0`)
     const savedCal = await $.store.get('calMode').catch(() => undefined)
     CAL_MODE = { mode: savedCal === 'dark' || savedCal === 'light' ? savedCal : 'auto', since: 0 }
     APP_LIGHT = await readAppLight($)
@@ -7999,6 +8077,8 @@ export const register: Register = (on, options) => {
       const name = (replay[1] ?? '').toLowerCase()
       const at = await $.clock.now().catch(() => Date.now())
       const shared = name ? await runPlay(SKIN.id, name, at).catch(() => undefined) : undefined
+      const nvAsk = isNv() ? takeNvMode() : undefined
+      if (nvAsk && !(await setNvMode($, nvAsk).catch(() => false))) return { text: nvAsk === 'rtx' ? 'RTX is already on.' : 'Already on the keynote.' }
       if (shared !== undefined) {
         await update($, bandTick, () => at)
         await update($, paneTick, () => at)
@@ -8297,6 +8377,11 @@ export const register: Register = (on, options) => {
     if (started.deny !== undefined) return started
     if (!e.resume) bcsToast($, 'agent', await $.clock.now())
     if (!e.resume && isBoys()) for (const t of boysEvent('agent-spawn', { at: await $.clock.now().catch(() => Date.now()), mode: boysWorn() })) tbToast($, t)
+    if (!e.resume && isNv()) {
+      const at = await $.clock.now().catch(() => Date.now())
+      nvFx('spawn', at)
+      for (const t of nvEvent('agent-spawn', { at, mode: NV_MODE.mode })) $.ui.toast(t)
+    }
     rememberTask(started.agentId, { prompt: e.prompt, description: e.description, subagentType: e.subagentType })
     if (isUltraSpawn && started.agentId) {
       ultraFlag.set(started.agentId, true)
@@ -9462,6 +9547,22 @@ export const register: Register = (on, options) => {
         }
       }
     }
+    // NVIDIA (the prompt goes on unchanged): `rtx on` / `rtx off` as the WHOLE prompt switch the mode; anything else goes to the
+    // egg table (nvidia-eggs.ts: whole phrases only, never a bare word).
+    if (asked && isNv()) {
+      const at = await $.clock.now().catch(() => Date.now())
+      const word = rtxWord(asked)
+      if (word) await setNvMode($, word).catch(() => false)
+      else {
+        const t = matchNvTyped(asked)
+        const fired = t ? fireNvTyped(t, at) : undefined
+        if (fired?.toast) $.ui.toast(fired.toast)
+        if (fired) {
+          await update($, bandTick, () => at)
+          await update($, paneTick, () => at)
+        }
+      }
+    }
     // Edgerunners 2's two modes (the prompt goes on unchanged): "bye capri" sends her back to D (checked first); the whole word
     // "capri" in any case, or the third episode's title "0+2=1" (which toggles), lets her in.
     if (asked && SKIN.id === 'edgerunners-2') {
@@ -9579,9 +9680,9 @@ export const register: Register = (on, options) => {
     const shown = [...SKINS.values()].filter(k => canWear(k) && (!k.hidden || k.id === active.id))
     const builtIn = new Set(BUILT_IN_SKINS.map(k => k.id))
     type Entry = { k: Skin }
-    const groups: Record<SkinGroup, Entry[]> = { classics: [], tv: [], city: [], yours: [] }
+    const groups: Record<SkinGroup, Entry[]> = { classics: [], tv: [], parody: [], city: [], yours: [] }
     for (const k of shown) groups[groupOf(k.cast, builtIn.has(k.id))].push({ k })
-    const groupTone: Record<SkinGroup, string> = { classics: tones.look, tv: tones.crew, city: tones.money, yours: tones.guard }
+    const groupTone: Record<SkinGroup, string> = { classics: tones.look, tv: tones.crew, parody: tones.money, city: tones.money, yours: tones.guard }
     const Svg = e.surface !== 'terminal' && 'Svg' in ui ? ui.Svg : null
     const Field = 'Input' in ui ? ui.Input : null
     const W = Math.max(240, Math.min(1100, Math.round((e.props.bodyColumns || 40) * 10) - 8))
