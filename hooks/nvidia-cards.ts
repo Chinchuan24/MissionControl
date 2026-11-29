@@ -32,7 +32,10 @@ const frame = (W: number, H: number, title: string, m: NvMode, right = ''): stri
   let s = `<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="9" fill="${P.tile}" stroke="${P.line}"/>`
   s += `<path d="M12 26.5H${W - 12}" stroke="${P.copper}" stroke-width="1.3"/><circle cx="12" cy="26.5" r="2" fill="${P.bg}" stroke="${P.via}" stroke-width="1.1"/><circle cx="${W - 12}" cy="26.5" r="2" fill="${P.bg}" stroke="${P.via}" stroke-width="1.1"/>`
   s += core(14, 6, 0.86, m) + D(32, 18, title, 11, P.a2, 'letter-spacing="1.6"')
-  if (right) s += D(W - 14, 18, right, 9.5, P.sub, 'text-anchor="end" letter-spacing="1"')
+  // The right label keeps clear of the title: on a narrow card it gives its tail ("LEVEL 01 · FERMI-CLASS" to "LEVEL 01"), then goes.
+  const room = W - 14 - (32 + dinW(title, 11, 1.6) + 12)
+  const fits = [right, right.split(' · ')[0] ?? ''].find(r => r && dinW(r, 9.5, 1) <= room)
+  if (fits) s += D(W - 14, 18, fits, 9.5, P.sub, 'text-anchor="end" letter-spacing="1"')
   return s
 }
 
@@ -100,9 +103,17 @@ export const credCard = (W: number, c: Cred, m: NvMode): string => {
   // the spec sheet
   const sx = bx + 128
   const sw = W - 16 - sx
+  // The values sit 92 px in (a narrow card: just past the longest key) and keep to the card: a long one gives its unit word
+  // first ("FERMI-class" to "FERMI", "11 GPUs" to "11"), then is cut. Never past the edge.
+  const vx = sw >= 92 + 90 ? 92 : Math.ceil(dinW('CUDA CORES', 9.5, 1)) + 10
+  const val = (v: string, room: number): string => {
+    if (monoW(v, 12) <= room) return v
+    const short = v.replace(/-class$| jobs$| GPUs$/, '')
+    return monoW(short, 12) <= room ? short : fit(short, 12, room, (t, z) => monoW(t, z))
+  }
   const row = (y: number, k: string, v: string, k2 = '', v2 = '') => {
-    let r = D(sx, y, k, 9.5, P.muted, 'letter-spacing="1"') + M(sx + 92, y, v, 12, P.text, 'font-weight="700"')
-    if (k2 && sw > 300) r += D(sx + sw * 0.55, y, k2, 9.5, P.muted, 'letter-spacing="1"') + M(sx + sw * 0.55 + 96, y, v2, 12, P.text, 'font-weight="700"')
+    let r = D(sx, y, k, 9.5, P.muted, 'letter-spacing="1"') + M(sx + vx, y, val(v, (sw > 300 && k2 ? sw * 0.55 - 8 : sw) - vx), 12, P.text, 'font-weight="700"')
+    if (k2 && sw > 300) r += D(sx + sw * 0.55, y, k2, 9.5, P.muted, 'letter-spacing="1"') + M(sx + sw * 0.55 + 96, y, val(v2, sw * 0.45 - 96), 12, P.text, 'font-weight="700"')
     return r
   }
   const coresN = (c.xp * 32).toLocaleString('en-US')
@@ -311,7 +322,10 @@ export const factoryCard = (W: number, root: NvOrg, m: NvMode, ctxPct = nvFeed()
   }
   walk(root.children, 'crew')
   const rows = [...racks.entries()]
-  const shown = rows.slice(0, 5)
+  // As many racks as the card holds at 54 px each (a narrow pane drew them past its edge), five at most; the rest a "+N" slot.
+  const fitN = Math.max(1, Math.floor((W - 108 - 16 + 8) / 62))
+  const cap = rows.length > Math.min(5, fitN) ? Math.max(1, Math.min(5, fitN - 1)) : Math.min(5, fitN)
+  const shown = rows.slice(0, cap)
   const trays = Math.max(1, ...shown.map(([, a]) => Math.min(6, a.length)))
   const H = Math.max(150, 96 + trays * 13 + 30)
   const s = [svgOpen(W, H, `${CSS}.nvch{animation:nvch .8s steps(4) infinite}@keyframes nvch{to{transform:translateX(12px)}}@media (prefers-reduced-motion: reduce){.nvch{animation:none}}`), frame(W, H, 'AI FACTORY', m, rows.length ? `${rows.reduce((n, [, a]) => n + a.length, 0)} GPUs · ${rows.length} RACKS` : '1 NODE')]
@@ -324,7 +338,7 @@ export const factoryCard = (W: number, root: NvOrg, m: NvMode, ctxPct = nvFeed()
   s.push(px(SP.NV_JENSEN_IDLE, hx + 66, hy + 56 - spH(SP.NV_JENSEN_IDLE), 1))
   // racks: one per role, a tray per agent
   const rx0 = hx + 92
-  const rw = Math.max(54, Math.min(120, (W - rx0 - 16) / Math.max(1, shown.length + (rows.length > 5 ? 1 : 0)) - 8))
+  const rw = Math.max(54, Math.min(120, (W - rx0 - 16) / Math.max(1, shown.length + (rows.length > cap ? 1 : 0)) - 8))
   const fy = H - 18
   // cable trays: copper rails along the ceiling from the head node to each rack, packets while agents run
   if (shown.length) {
@@ -351,7 +365,7 @@ export const factoryCard = (W: number, root: NvOrg, m: NvMode, ctxPct = nvFeed()
     })
     if (agents.length > 6) s.push(T(x + 6, fy - 4, `+${agents.length - 6}`, 9, P.muted))
   })
-  if (rows.length > 5) s.push(T(rx0 + 5 * (rw + 8), fy - 6, `+${rows.length - 5}`, 11, P.muted))
+  if (rows.length > cap) s.push(T(rx0 + cap * (rw + 8), fy - 6, `+${rows.length - cap}`, 11, P.muted))
   if (!rows.length) s.push(T(rx0, 76, '1 node · waiting for a cluster', 11.5, P.sub))
   s.push(`<path d="M8 ${fy}H${W - 8}" stroke="${P.line}"/>`)
   return `${s.join('')}</svg>`

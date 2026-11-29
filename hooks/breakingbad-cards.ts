@@ -136,7 +136,8 @@ const head = (W: number, t: Tok, font: string, title: string, meta: string, stat
   const tw = sansW(title, 13, 1, true)
   return `<rect x="16" y="13" width="3" height="13" fill="${t.accent}"/><text x="25" y="24" font-family="${font}" font-size="13" font-weight="700" letter-spacing="1" fill="${t.text}">${esc(title)}</text>`
     + (status ? `<text x="${r1(25 + tw + 10)}" y="24" font-family="${font}" font-size="11.5" font-style="italic" fill="${statusFill}">${esc(status)}</text>` : '')
-    + (meta ? `<text x="${W - 16}" y="24" text-anchor="end" font-family="${font}" font-size="11" font-style="italic" fill="${t.muted}">${esc(meta)}</text>` : '')
+    // the meta keeps clear of the title (and its status): a narrow card leaves it out
+    + (meta && W - 16 - sansW(meta, 11) * 1.06 >= 25 + tw + 12 + (status ? sansW(status, 11.5) + 10 : 0) ? `<text x="${W - 16}" y="24" text-anchor="end" font-family="${font}" font-size="11" font-style="italic" fill="${t.muted}">${esc(meta)}</text>` : '')
 }
 const LBL = (x: number, y: number, s: string, fill: string, font: string, anchor = 'start', ls = 0.8): string =>
   `<text x="${r1(x)}" y="${y}"${anchor !== 'start' ? ` text-anchor="${anchor}"` : ''} font-family="${font}" font-size="9.5" font-weight="700" letter-spacing="${ls}" fill="${fill}">${esc(s)}</text>`
@@ -281,8 +282,9 @@ export const periodicCard = (W: number, c: Cred, theme: CardTheme, font: string,
     const e = elOf(next.id, false)
     const pr = next.progress(c)
     s.push(LBL(vx + 6, vy + 14, 'NEXT', t.muted, font) + `<text x="${r1(vx + 6 + sansW('NEXT', 9.5, 0.8, true) + 7)}" y="${vy + 14}" font-family="${font}" font-size="11.5" font-weight="700" fill="${t.text}">${esc(sansClip(`${e[0]} · ${e[2]}`, 11.5, vw - 60, 0, true))}</text>`)
-    s.push(`<text x="${vx + 6}" y="${vy + 30}" font-family="${font}" font-size="11.5" fill="${t.subtext}">${esc(sansClip(e[3] as string, 11.5, vw - 50))}</text><text x="${vx + vw - 4}" y="${vy + 30}" text-anchor="end" font-family="${font}" font-size="11.5" font-weight="700" fill="${t.text}" font-variant-numeric="tabular-nums">${Math.round(pr * 100)}%</text>`)
-    s.push(`<rect x="${vx + 6}" y="${vy + 37}" width="${vw - 10}" height="3" fill="${t.track}"/><rect x="${vx + 6}" y="${vy + 37}" width="${r1((vw - 10) * pr)}" height="3" fill="${t.accent}"/>`)
+    // the void is two periods high: a narrow card's is too short for the second line and the bar (they sat on period 4)
+    if (2 * g.p - 2 >= 42) s.push(`<text x="${vx + 6}" y="${vy + 30}" font-family="${font}" font-size="11.5" fill="${t.subtext}">${esc(sansClip(e[3] as string, 11.5, vw - 50))}</text><text x="${vx + vw - 4}" y="${vy + 30}" text-anchor="end" font-family="${font}" font-size="11.5" font-weight="700" fill="${t.text}" font-variant-numeric="tabular-nums">${Math.round(pr * 100)}%</text>`)
+    if (2 * g.p - 2 >= 42) s.push(`<rect x="${vx + 6}" y="${vy + 37}" width="${vw - 10}" height="3" fill="${t.track}"/><rect x="${vx + 6}" y="${vy + 37}" width="${r1((vw - 10) * pr)}" height="3" fill="${t.accent}"/>`)
   } else s.push(`<text x="${vx + 6}" y="${vy + 22}" font-family="${font}" font-size="11.5" font-style="italic" fill="${t.subtext}">${esc(sansClip('Every element found. Yeah, science!', 11.5, vw - 10))}</text>`)
   // Key: the nine names, three columns.
   const ky = g.y0 + 7 * g.p + 16
