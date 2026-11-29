@@ -109,9 +109,22 @@ test('nvidia hidden: each unlock turn is pinned and plays only in its own look; 
     expect(turnLayer(h.mode, { W: 1247, H: 140, at: NOW + 300, surface: 'band' })).toBe('')
   }
   setNvTurn('nv-compliant', 'nvidia', NOW)
-  expect(turnLayer('keynote', { W: 1247, H: 140, at: NOW + 300, surface: 'band' })).toContain('GRANTED')
+  expect(turnLayer('keynote', { W: 1247, H: 140, at: NOW + 300, surface: 'band', stage: STAGE })).toContain('GRANTED')
   setNvTurn('nv-booth', 'nvidia', NOW)
-  expect(turnLayer('keynote', { W: 1247, H: 140, at: NOW + 300, surface: 'band' })).toContain('CHECK, PLEASE.')
+  expect(turnLayer('keynote', { W: 1247, H: 140, at: NOW + 300, surface: 'band', stage: STAGE })).toContain('CHECK, PLEASE.')
+  // the title card stands only in a free rect of the task row: never over the title, the chip or a readout; none on a narrow band
+  setNvTurn('nvidia', 'nv-booth', NOW)
+  const card = turnLayer('booth', { W: 1247, H: 140, at: NOW + 900, surface: 'band', stage: STAGE })
+  const plate = /<rect x="([\d.]+)" y="([\d.]+)" width="(\d+)" height="(\d+)" fill="#1E120C"/.exec(card)
+  expect(plate, 'the title card is drawn at 1250').not.toBeNull()
+  const [px0, py0, pw, ph] = [1, 2, 3, 4].map(i => Number((plate as RegExpExecArray)[i]))
+  for (const h of [STAGE.title, ...STAGE.keep, ...(STAGE.text ?? []), ...(STAGE.wide?.keep ?? [])]) {
+    const [x, y, w, hh] = h as [number, number, number, number]
+    const meet = (px0 as number) < x + w && x < (px0 as number) + (pw as number) && (py0 as number) < y + hh && y < (py0 as number) + (ph as number)
+    expect(meet, `the card meets ${h}`).toBe(false)
+  }
+  const narrow: BandStage = { x1: 245, keep: [[178, 39, 84, 22], [12, 88, 102, 21]], wide: { x2: 308, keep: [[308, 34, 601, 50], [245, 79, 601, 31], [296.9, 110, 601, 24]] }, title: [61, 39, 111, 22] }
+  expect(turnLayer('booth', { W: 601, H: 140, at: NOW + 900, surface: 'band', stage: narrow })).not.toContain('THE BOOTH')
   resetNvTurn()
 })
 
@@ -131,7 +144,7 @@ test('nvidia rtx: RTX ON draws a reflection, speculars and one stepped sweep; KE
   expect(g).toContain('data-nv="reflection"')
   expect(g).toContain('data-nv="gloss"')
   expect(rtxLayer('keynote', o)).toBe('')
-  expect(chars(g)).toBeLessThan(5_000)
+  expect(chars(g)).toBeLessThan(6_000)
   expect(audit(g).dupes).toEqual([])
   // every animation is stepped (no smooth loop at rest), and reduced motion stops it
   for (const m of g.matchAll(/animation:[^;}]+/g)) if (m[0] !== 'animation:none') expect(m[0]).toContain('steps(')
@@ -147,7 +160,7 @@ test('nvidia rtx: RTX ON draws a reflection, speculars and one stepped sweep; KE
     else expect((x as number) + (w as number), 'a free rect stays left of the readouts').toBeLessThanOrEqual(842)
   }
   const p = paneGloss({ W: 480, H: 220, card: 'task' })
-  expect(chars(p)).toBeLessThan(1_500)
+  expect(chars(p), "a card's sheen: under 1.8 k (three cards: about 5 k of the pane's 220 k aim)").toBeLessThan(1_800)
   expect(rtxLayer('rtx', { W: 480, H: 220, surface: 'pane', at: NOW, ctxPct: 40, card: 'cred' })).toContain('data-nv="sheen"')
   expect(bandGloss({ W: 600, H: 140 })).toContain('nvxsw')
 })

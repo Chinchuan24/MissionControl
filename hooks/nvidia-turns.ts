@@ -9,10 +9,11 @@
 //                     the way back stamps GRANTED and one glint crosses the panel as the full skin returns
 // Content rules (NVIDIA-CREW.md): our own words; the 1993 booth is "the diner" (no restaurant, no logo); nothing from 2026.
 import { D, KEYNOTE, M, dinW, pal, r1 } from './nvidia'
+import { detourRects } from './nvidia-trace'
+import type { BandStage } from './stage/keep'
 import type { NvMode } from './nvidia'
 import { Act } from './stage/timeline'
 import * as wipe from './stage/wipe'
-import * as fx from './stage/fx'
 import * as light from './stage/light'
 
 export type NvHiddenMode = 'booth' | 'kitchen' | 'compliant'
@@ -89,7 +90,7 @@ export const resetNvTurn = (): void => { TURN = undefined }
  * turn when `m` is the look's own (KEYNOTE or RTX ON) and the turn goes to NVIDIA. '' otherwise. Pinned (an `Act`); reduced motion:
  * a 2 px rule in the new look's accent.
  */
-export const turnLayer = (m: NvMode, o: { W: number; H: number; at: number; surface: 'band' | 'pane'; card?: string }): string => {
+export const turnLayer = (m: NvMode, o: TurnArgs): string => {
   const t = nvTurnAt(o.at)
   if (!t) return ''
   const into = nvHiddenOf(t.to)
@@ -99,14 +100,34 @@ export const turnLayer = (m: NvMode, o: { W: number; H: number; at: number; surf
   return ''
 }
 
+type TurnArgs = { W: number; H: number; at: number; surface: 'band' | 'pane'; card?: string; stage?: BandStage }
 const veilOf = (from: string): string => (nvHiddenOf(from) ? pal(nvHiddenOf(from)?.mode as NvMode).bg : KEYNOTE.bg)
-const centre = (o: { W: number; H: number; surface: 'band' | 'pane' }): { x: number; y: number; size: number } => (o.surface === 'band' ? { x: Math.max(160, Math.min(o.W * 0.42, o.W - 160)), y: 58, size: o.W < 700 ? 15 : 18 } : { x: o.W / 2, y: Math.min(o.H / 2, 44), size: o.W < 360 ? 13 : 16 })
+/**
+ * Where a turn's title card may stand (the longest of its words, `chars` letters): on the band, the task row's largest free rect
+ * (clear of the title, the chip, every word and readout); on a pane card, the middle of its header row, between the card's title
+ * and its right label. Undefined when it does not fit: the turn plays its veil and bar alone.
+ */
+const placeOf = (o: TurnArgs, chars: number): { x: number; y: number; size: number } | undefined => {
+  if (o.surface === 'band') {
+    if (!o.stage) return undefined
+    // the largest size (12 to 15) the rect's height allows, and wide enough for the words
+    for (const r of detourRects(o.W, o.H, o.stage).filter(q => q[1] < 62).sort((p, q) => q[2] - p[2])) {
+      const size = Math.min(15, Math.floor(r[3] / 1.5))
+      if (size >= 12 && r[2] >= chars * size * 0.62 + size + 6) return { x: r[0] + r[2] / 2, y: r[1] + r[3] / 2, size }
+    }
+    return undefined
+  }
+  const size = 12
+  const w = chars * size * 0.62 + size
+  const room = o.W - 150 - 140
+  return room >= w + 8 ? { x: 140 + room / 2, y: 13, size } : undefined
+}
 
-const turnIn = (h: NvHidden, m: NvMode, o: { W: number; H: number; at: number; surface: 'band' | 'pane'; card?: string }, start: number, from: string): string => {
+const turnIn = (h: NvHidden, m: NvMode, o: TurnArgs, start: number, from: string): string => {
   const P = pal(m)
   const { W, H } = o
   const act = new Act({ id: `nvturn-${h.mode}-${o.surface}${o.card ?? ''}`, ms: NV_TURN_MS, at: start, W, H })
-  const c = centre(o)
+  const c = placeOf(o, h.mode === 'kitchen' ? 15 : 16)
   const veil = `<rect width="${W}" height="${H}" fill="${veilOf(from)}" opacity=".6"/>`
   let body = ''
   if (h.mode === 'booth') {
@@ -115,40 +136,37 @@ const turnIn = (h: NvHidden, m: NvMode, o: { W: number; H: number; at: number; s
     const cloth = `<defs><pattern id="${id}" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="${P.text}" opacity=".9"/><path d="M0 0h8v8H0zM8 8h8v8H8z" fill="${P.a}"/></pattern></defs><rect width="${W}" height="${H}" fill="url(#${id})" opacity=".35"/>`
     body += wipe.clip(act, 0.1, 0.9, `${veil}${cloth}`, { dir: 'd', mode: 'out', ease: 'settle' })
     body += wipe.bar(act, 0.1, 0.9, { dir: 'd', color: P.a2, core: P.a, ease: 'settle' })
-    body += wipe.titleCard(act, 0.55, 2.1, { text: 'THE BOOTH · 1993', x: c.x, y: c.y, size: c.size, fill: P.text, plate: P.tile, ink: P.a })
-    body += fx.smoke(act, 1.0, c.x + c.size * 5, c.y - c.size, { seed: 'nvbooth', n: 3 })
+    if (c) body += wipe.titleCard(act, 0.55, 2.1, { text: 'THE BOOTH · 1993', x: c.x, y: c.y, size: c.size, fill: P.text, plate: P.tile, ink: P.a })
   } else if (h.mode === 'kitchen') {
     // the oven door drops: an amber glow veil falls away downward, then DING.
     const glow = `<rect width="${W}" height="${H}" fill="${P.a}" opacity=".18"/>`
     body += wipe.clip(act, 0.15, 0.85, `${veil}${glow}`, { dir: 'd', mode: 'out', ease: 'anticipate' })
     body += wipe.bar(act, 0.15, 0.85, { dir: 'd', color: P.a, core: P.hot, ease: 'anticipate' })
-    body += wipe.titleCard(act, 0.5, 1.3, { text: 'DING.', x: c.x, y: c.y, size: c.size + 2, fill: P.ink, plate: P.a2 })
-    body += wipe.titleCard(act, 1.3, 2.2, { text: 'KITCHEN KEYNOTE', x: c.x, y: c.y, size: c.size, fill: P.text, plate: P.tile, ink: P.a })
+    if (c) body += wipe.titleCard(act, 0.5, 1.3, { text: 'DING.', x: c.x, y: c.y, size: c.size, fill: P.ink, plate: P.a2 }) + wipe.titleCard(act, 1.3, 2.2, { text: 'KITCHEN KEYNOTE', x: c.x, y: c.y, size: c.size, fill: P.text, plate: P.tile, ink: P.a })
   } else {
     // the colour drains: a grey veil wipes across, and COMPLIANT is stamped (an outlined stamp, slightly tilted)
     body += wipe.clip(act, 0.1, 0.8, veil, { dir: 'r', mode: 'out', ease: 'settle' })
     body += wipe.bar(act, 0.1, 0.8, { dir: 'r', color: P.muted, core: P.text, ease: 'settle' })
-    body += wipe.titleCard(act, 0.6, 2.2, { text: 'COMPLIANT', x: c.x, y: c.y, size: c.size + 2, fill: P.text, plate: false, ink: P.alert, tilt: -6 })
-    body += act.on(`<rect x="${r1(c.x - (c.size + 2) * 3.4)}" y="${r1(c.y - (c.size + 2) * 0.8)}" width="${r1((c.size + 2) * 6.8)}" height="${r1((c.size + 2) * 1.6)}" fill="none" stroke="${P.alert}" stroke-width="2" transform="rotate(-6 ${r1(c.x)} ${r1(c.y)})"/>`, 0.6, 2.2)
+    if (c) body += wipe.titleCard(act, 0.6, 2.2, { text: 'COMPLIANT', x: c.x, y: c.y, size: c.size, fill: P.text, plate: P.tile, ink: P.alert, tilt: -4 })
   }
   return act.done(`<g data-nv="turn" data-turn="${h.mode}" pointer-events="none">${body}</g>`, `<rect y="${H - 2}" width="${W}" height="2" fill="${P.a}"/>`)
 }
 
-const turnOut = (h: NvHidden, m: NvMode, o: { W: number; H: number; at: number; surface: 'band' | 'pane'; card?: string }, start: number): string => {
+const turnOut = (h: NvHidden, m: NvMode, o: TurnArgs, start: number): string => {
   const P = pal(m)
   const { W, H } = o
   const act = new Act({ id: `nvback-${h.mode}-${o.surface}${o.card ?? ''}`, ms: NV_TURN_MS, at: start, W, H })
-  const c = centre(o)
+  const c = placeOf(o, h.mode === 'booth' ? 14 : h.mode === 'kitchen' ? 17 : 8)
   const veil = `<rect width="${W}" height="${H}" fill="${pal(h.mode).bg}" opacity=".6"/>`
   let body = wipe.clip(act, 0.5, 1.3, veil, { dir: h.mode === 'compliant' ? 'r' : 'u', mode: 'out', ease: 'settle' })
   body += wipe.bar(act, 0.5, 1.3, { dir: h.mode === 'compliant' ? 'r' : 'u', color: P.a, core: P.hot, ease: 'settle' })
   if (h.mode === 'compliant') {
     // the inspector's stamp: GRANTED (outlined, in the look's done colour), then one glint across the whole panel
-    body += wipe.titleCard(act, 0.05, 1.6, { text: 'GRANTED', x: c.x, y: c.y, size: c.size + 2, fill: P.text, plate: false, ink: P.done, tilt: -6 })
+    if (c) body += wipe.titleCard(act, 0.05, 1.6, { text: 'GRANTED', x: c.x, y: c.y, size: c.size, fill: P.text, plate: P.tile, ink: P.done, tilt: -4 })
     const g = light.sweep({ id: `${act.p}gl`, x: 0, y: 0, w: W, h: H, act, t0: 1.3, t1: 2.1, color: '#FFFFFF', op: 0.35 })
     body += g.svg
   } else {
-    body += wipe.titleCard(act, 0.05, 1.6, { text: h.mode === 'booth' ? 'CHECK, PLEASE.' : 'BACK TO THE STAGE', x: c.x, y: c.y, size: c.size, fill: P.text, plate: P.tile, ink: P.a })
+    if (c) body += wipe.titleCard(act, 0.05, 1.6, { text: h.mode === 'booth' ? 'CHECK, PLEASE.' : 'BACK TO THE STAGE', x: c.x, y: c.y, size: c.size, fill: P.text, plate: P.tile, ink: P.a })
   }
   return act.done(`<g data-nv="turn" data-turn="back-${h.mode}" pointer-events="none">${body}</g>`, `<rect y="${H - 2}" width="${W}" height="2" fill="${P.a}"/>`)
 }

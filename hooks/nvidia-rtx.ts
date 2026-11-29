@@ -24,42 +24,52 @@ const MIRROR = 76.5
 export const reflection = (): string => {
   const x = bustX()
   const y = BUST_Y + 20 * BUST_S
-  return `<defs><linearGradient id="nvxrg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".42"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient><mask id="nvxrm" maskUnits="userSpaceOnUse" x="14" y="${MIRROR}" width="46" height="15"><rect x="14" y="${MIRROR}" width="46" height="15" fill="url(#nvxrg)"/></mask></defs><g mask="url(#nvxrm)" data-nv="reflection"><g transform="translate(0 ${2 * MIRROR}) scale(1 -1)">${px(NV_JENSEN_BUST, x, y, BUST_S, { rows: [20, 34] })}</g></g>`
+  return `<defs><linearGradient id="nvxrg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".6"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient><mask id="nvxrm" maskUnits="userSpaceOnUse" x="14" y="${MIRROR}" width="46" height="15"><rect x="14" y="${MIRROR}" width="46" height="15" fill="url(#nvxrg)"/></mask></defs><g mask="url(#nvxrm)" data-nv="reflection"><g transform="translate(0 ${2 * MIRROR}) scale(1 -1)">${px(NV_JENSEN_BUST, x, y, BUST_S, { rows: [20, 34] })}</g></g>`
 }
 
-/** The band's gloss for RTX ON (W by H): reflection, speculars, and the stepped sweep through the clear parts only. */
+/** The band's gloss for RTX ON (W by H): a glass sheen over the board, lit rails and gutters, the die's glass and glare, the
+ *  reflection, a ray-tinted rim along the top edge, and the stepped sweep through the clear parts only. All static but the sweep. */
 export const bandGloss = (o: { W: number; H: number; stage?: ExtraArgs['stage'] }): string => {
   const P = pal('rtx')
   const { W, H } = o
   const dieEnd = o.stage?.wide?.keep[0]?.[0] ?? Math.round(W * 0.55)
-  const spec = `<linearGradient id="nvxsp"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/><stop offset=".35" stop-color="#FFFFFF" stop-opacity=".38"/><stop offset=".65" stop-color="${P.ray}" stop-opacity=".3"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>`
-  const glass = `<linearGradient id="nvxgl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".32"/><stop offset=".45" stop-color="#FFFFFF" stop-opacity=".05"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>`
-  let s = `<defs>${spec}${glass}</defs>`
-  // the rails' specular lines (R1, R2): a lit top edge on the copper, brightest left of centre
-  for (const y of [R1, R2]) s += `<rect x="16" y="${r1(y - 0.9)}" width="${W - 32}" height=".7" fill="url(#nvxsp)"/>`
-  // the die's glass: a lit top third and one static diagonal glare across it
+  const spec = `<linearGradient id="nvxsp"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/><stop offset=".3" stop-color="#FFFFFF" stop-opacity=".6"/><stop offset=".7" stop-color="${P.ray}" stop-opacity=".45"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>`
+  const glass = `<linearGradient id="nvxgl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".42"/><stop offset=".45" stop-color="#FFFFFF" stop-opacity=".08"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>`
+  const sheen = `<linearGradient id="nvxsh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".09"/><stop offset=".22" stop-color="#FFFFFF" stop-opacity=".02"/><stop offset=".6" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="${P.a}" stop-opacity=".07"/></linearGradient>`
+  const rimG = `<linearGradient id="nvxrm2"><stop offset="0" stop-color="${P.a}" stop-opacity=".9"/><stop offset=".25" stop-color="${P.ray}" stop-opacity=".8"/><stop offset=".6" stop-color="#FFFFFF" stop-opacity=".25"/><stop offset="1" stop-color="${P.a}" stop-opacity=".6"/></linearGradient>`
+  let s = `<defs>${spec}${glass}${sheen}${rimG}</defs>`
+  // the board is glass: a lit top fading out, a lime bounce at the foot (a wash, never over the readouts' contrast: 9% at most)
+  s += `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="9" fill="url(#nvxsh)"/>`
+  // the top edge's rim light, ray-tinted
+  s += `<rect x="10" y="1" width="${W - 20}" height="1.2" fill="url(#nvxrm2)"/>`
+  // the rails' specular lines (R1, R2), the gutters' lit edges (left gutter, the I/O bracket)
+  for (const y of [R1, R2]) s += `<rect x="16" y="${r1(y - 1.1)}" width="${W - 32}" height="1" fill="url(#nvxsp)"/>`
+  s += `<rect x="7.6" y="16" width=".9" height="${H - 32}" fill="${P.ray}" opacity=".35"/><rect x="${W - 5}" y="12" width="1" height="${H - 32}" fill="#FFFFFF" opacity=".45"/>`
+  // the die's glass: a ray rim, a lit top third, and two static diagonal glare stripes
   const dw = Math.max(0, dieEnd - 64)
-  if (dw > 20) s += `<rect x="64.5" y="62.5" width="${r1(dw - 1)}" height="7" fill="url(#nvxgl)"/><path d="M${r1(64 + dw * 0.18)} 62.5h10l-6 15h-10z" fill="#FFFFFF" opacity=".07"/>`
+  if (dw > 20) s += `<rect x="64.5" y="62.3" width="${r1(dw - 1)}" height=".8" fill="${P.ray}" opacity=".7"/><rect x="64.5" y="63" width="${r1(dw - 1)}" height="6" fill="url(#nvxgl)"/><path d="M${r1(64 + dw * 0.16)} 62.5h12l-6 15h-12zM${r1(64 + dw * 0.16 + 22)} 62.5h4l-6 15h-4z" fill="#FFFFFF" opacity=".12"/>`
   // the stage edge under the bust turns to a glossy floor line, and the reflection under it
-  s += `<rect x="19" y="76" width="36" height=".8" fill="url(#nvxsp)"/>${reflection()}`
+  s += `<rect x="17" y="76" width="40" height="1" fill="url(#nvxsp)"/>${reflection()}`
   // the sweep: a wide ray-tinted glint every 40 s through the band's free rects, the rails and the die only
   const rects = o.stage ? detourRects(W, H, o.stage) : []
   const clip = `<clipPath id="nvxcl">${rects.map(([x, y, w, h]) => `<rect x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}"/>`).join('')}<rect x="14" y="${R1 - 3}" width="${W - 28}" height="4"/><rect x="14" y="${R2 - 3}" width="${W - 28}" height="4"/>${dw > 20 ? `<rect x="64" y="62" width="${r1(dw)}" height="16"/>` : ''}</clipPath>`
-  const sw = light.sweep({ id: 'nvxsw', x: 0, y: 0, w: W, h: H, clip: 'nvxcl', period: 40, pass: 0.05, fps: 12, color: P.ray, op: 0.22, band: 110, skew: -24 })
+  const sw = light.sweep({ id: 'nvxsw', x: 0, y: 0, w: W, h: H, clip: 'nvxcl', period: 40, pass: 0.05, fps: 12, color: P.ray, op: 0.3, band: 110, skew: -24 })
   return `<g pointer-events="none" data-nv="gloss"><style>${sw.css}</style>${s}<defs>${clip}</defs>${sw.svg}</g>`
 }
 
-/** A pane card's sheen for RTX ON: a lit top edge, a soft fall-off, and a stepped glint along the top and left edges (30 s). */
+/** A pane card's sheen for RTX ON: a glass wash (lit top, lime bounce at the foot), a lit top edge and a ray rim down the left
+ *  edge, one static glare across the card's right, and a stepped glint along the top and left edges (every 30-43 s). */
 export const paneGloss = (o: { W: number; H: number; card?: string }): string => {
   const P = pal('rtx')
   const { W, H } = o
   const k = o.card ?? 'c'
   const id = `nvxp${k}`
-  const fall = `<linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".055"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient><linearGradient id="${id}t"><stop offset="0" stop-color="${P.a}" stop-opacity=".1"/><stop offset=".3" stop-color="#FFFFFF" stop-opacity=".45"/><stop offset=".7" stop-color="${P.ray}" stop-opacity=".3"/><stop offset="1" stop-color="${P.a}" stop-opacity=".08"/></linearGradient>`
+  const fall = `<linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF" stop-opacity=".09"/><stop offset=".3" stop-color="#FFF" stop-opacity="0"/><stop offset="1" stop-color="${P.a}" stop-opacity=".06"/></linearGradient><linearGradient id="${id}t"><stop offset="0" stop-color="${P.a}" stop-opacity=".5"/><stop offset=".4" stop-color="#FFF" stop-opacity=".75"/><stop offset="1" stop-color="${P.ray}" stop-opacity=".3"/></linearGradient>`
   const clip = `<clipPath id="${id}c"><rect width="${W}" height="2"/><rect width="2" height="${H}"/></clipPath>`
   const period = 30 + (k === 'cred' ? 0 : k === 'task' ? 7 : 13)
-  const sw = light.sweep({ id: `${id}s`, x: 0, y: 0, w: W, h: H, clip: `${id}c`, period, pass: 0.06, fps: 12, color: '#FFFFFF', op: 0.7, band: 80, skew: 0 })
-  return `<g pointer-events="none" data-nv="sheen"><style>${sw.css}</style><defs>${fall}${clip}</defs><rect width="${W}" height="${Math.min(22, H)}" fill="url(#${id}f)"/><rect x="2" width="${W - 4}" height="1" fill="url(#${id}t)"/>${sw.svg}</g>`
+  const sw = light.sweep({ id: `${id}s`, x: 0, y: 0, w: W, h: H, clip: `${id}c`, period, pass: 0.06, fps: 12, color: '#FFFFFF', op: 0.8, band: 80, skew: 0 })
+  const gx = Math.round(W * 0.68)
+  return `<g pointer-events="none" data-nv="sheen"><style>${sw.css}</style><defs>${fall}${clip}</defs><rect x="1" y="1" width="${W - 2}" height="${H - 2}" rx="9" fill="url(#${id}f)"/><rect x="8" y=".6" width="${W - 16}" height="1.2" fill="url(#${id}t)"/><rect x=".6" y="8" width="1.2" height="${r1(Math.max(0, H / 2))}" fill="${P.ray}" opacity=".45"/><path d="M${gx} 1h${r1(W * 0.08)}l-${r1(H * 0.35)} ${H - 2}h-${r1(W * 0.08)}z" fill="#FFF" opacity=".025"/>${sw.svg}</g>`
 }
 
 /**
@@ -67,7 +77,7 @@ export const paneGloss = (o: { W: number; H: number; card?: string }): string =>
  * look hands back to NVIDIA. '' in KEYNOTE at rest.
  */
 export const rtxLayer = (m: NvMode, o: ExtraArgs): string => {
-  const turn = m === 'keynote' || m === 'rtx' ? turnLayer(m, { W: o.W, H: o.H, at: o.at, surface: o.surface, ...(o.card ? { card: o.card } : {}) }) : ''
+  const turn = m === 'keynote' || m === 'rtx' ? turnLayer(m, { W: o.W, H: o.H, at: o.at, surface: o.surface, ...(o.card ? { card: o.card } : {}), ...(o.stage ? { stage: o.stage } : {}) }) : ''
   if (m !== 'rtx') return turn
   const gloss = o.surface === 'band' ? (o.party ? '' : bandGloss({ W: o.W, H: o.H, ...(o.stage ? { stage: o.stage } : {}) })) : paneGloss({ W: o.W, H: o.H, ...(o.card ? { card: o.card } : {}) })
   return gloss + turn
