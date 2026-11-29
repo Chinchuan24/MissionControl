@@ -12,6 +12,7 @@ import { G0, R0, R1, R2, colX, colsIn, g3, pal, r1, unit } from './nvidia'
 import type { NvMode } from './nvidia'
 import { nvBusy, nvFeed, nvFxIn } from './nvidia-show'
 import { pin } from './smooth'
+import { netLabel, netLabelPath } from './nvidia-eggevents'
 
 /** One route: 2.2 s, every keyframe a percent of it, pinned to its start (a redraw in the middle resumes it). */
 export const ROUTE_MS = 2_200
@@ -21,11 +22,12 @@ export const ROUTE_AHEAD = 75_000
 export const BUS_W = 6.5
 export const TRACE_CSS = `
 .nvR{animation:nvR 2.2s linear both}@keyframes nvR{0%{opacity:0}.1%,61%{opacity:1}100%{opacity:0}}
-.nvR .nvRd,.nvR .nvRe,.nvR .nvRh,.nvR .nvRp,.nvR .nvRg{animation-delay:inherit;animation-duration:2.2s;animation-fill-mode:both;animation-timing-function:linear}
+.nvR .nvRd,.nvR .nvRe,.nvR .nvRh,.nvR .nvRp,.nvR .nvRg,.nvR .nvRl{animation-delay:inherit;animation-duration:2.2s;animation-fill-mode:both;animation-timing-function:linear}
 .nvRd{animation-name:nvRd}@keyframes nvRd{0%,11%{stroke-dashoffset:var(--L);stroke:var(--h)}34%,61%{stroke-dashoffset:0;stroke:var(--h)}82%,100%{stroke-dashoffset:0;stroke:var(--c)}}
 .nvRe{animation-name:nvRe}@keyframes nvRe{0%,11%{stroke-dashoffset:var(--L)}34%,100%{stroke-dashoffset:0}}
 .nvRh{animation-name:nvRh}@keyframes nvRh{0%,11%{stroke-dashoffset:var(--h0);opacity:1}33.9%{stroke-dashoffset:var(--h1);opacity:1}34%,100%{opacity:0}}
 .nvRp{animation-name:nvRp}@keyframes nvRp{0%,4%,8%,12%{fill:var(--w)}2%,6%,10%{fill:var(--c)}13%,61%{fill:var(--h)}82%,100%{fill:var(--c)}}
+.nvRl{animation-name:nvRl}@keyframes nvRl{0%,34%{opacity:0}36%,61%{opacity:1}74%,100%{opacity:0}}
 .nvRg{animation-name:nvRg}@keyframes nvRg{0%,33.9%{opacity:0}34%,61%{opacity:.25}78%,100%{opacity:0}}
 .nvP{animation:nvP var(--pd,4s) steps(var(--ps,48)) infinite}@keyframes nvP{to{stroke-dashoffset:var(--pl)}}
 @media (prefers-reduced-motion: reduce){.nvR,.nvP{display:none}}`
@@ -170,6 +172,20 @@ export const routesAt = (a: TraceArgs): Route[] => {
 const G1X = 57.5
 
 /** One route drawn: the bus (three strokes of one path, drawn on with a dash), the white-hot head, the end pads, the underglow. */
+/** M3 (phase 2A eggs): the bus's net name, silkscreened on its first long straight run while it glows (a dark plate, lime cells:
+ *  paths only, inside the bus's own keep-out box). */
+const busLabel = (r: Route, m: NvMode): string => {
+  const label = netLabel(r.id, r.start)
+  const w = label.length * 4 + 4
+  for (let i = 0; i + 1 < r.pts.length; i++) {
+    const [ax, ay] = r.pts[i] as Pt
+    const [bx, by] = r.pts[i + 1] as Pt
+    if (Math.abs(ay - by) > 0.01 || Math.abs(bx - ax) < w + 16) continue
+    const x = Math.min(ax, bx) + 8
+    return `<g class="nvRl"><rect x="${r1(x - 2)}" y="${r1(ay - 3)}" width="${w}" height="6" fill="${pal(m).ink}"/><path d="${netLabelPath(label, x, ay - 2.5)}" fill="${pal(m).a2}"/></g>`
+  }
+  return ''
+}
 export const routeSvg = (r: Route, m: NvMode): string => {
   const P = pal(m)
   const L = Math.ceil(len(r.pts)) + 2
@@ -186,7 +202,7 @@ export const routeSvg = (r: Route, m: NvMode): string => {
     : `<path class="nvRd" data-nvt="route" d="${d}" fill="none" stroke-width="${BUS_W}" stroke-linejoin="round" stroke-dasharray="${L} ${L}"/><path class="nvRe" d="${d}" fill="none" stroke="${P.tile}" stroke-width="3.6" stroke-linejoin="round" stroke-dasharray="${L} ${L}"/><path class="nvRd" d="${d}" fill="none" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="${L} ${L}"/>`
   const glow = single ? '' : `<path class="nvRg" data-nvt="glow" d="${d}" fill="none" stroke="${hot}" stroke-width="${BUS_W}" stroke-linejoin="round" opacity="0"/>`
   const head = `<path class="nvRh" d="${d}" fill="none" stroke="${P.hot}" stroke-width="${single ? 2 : 3}" stroke-dasharray="6 ${L + 6}" stroke-dashoffset="6"/>`
-  return `<g class="nvR" data-nv="route" data-k="${r.kind}" style="animation-delay:calc(${pin(r.start)} + 0s);--L:${L}px;--h0:6px;--h1:${6 - L}px;--h:${hot};--c:${P.copper};--w:${P.hot}" pointer-events="none" data-w="${wOuter}">${glow}${layers}${head}${pad(x0, y0)}${pad(x1, y1)}</g>`
+  return `<g class="nvR" data-nv="route" data-k="${r.kind}" style="animation-delay:calc(${pin(r.start)} + 0s);--L:${L}px;--h0:6px;--h1:${6 - L}px;--h:${hot};--c:${P.copper};--w:${P.hot}" pointer-events="none" data-w="${wOuter}">${glow}${layers}${head}${single ? '' : busLabel(r, m)}${pad(x0, y0)}${pad(x1, y1)}</g>`
 }
 
 /** The rails a packet rides, by tools in flight: 0 (thinking) R1 slow; 1 R1; 2 + R2 back; 3 + R0 and the gutters; 4+ every rail,

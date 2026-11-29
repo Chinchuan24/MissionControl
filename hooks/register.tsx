@@ -33,6 +33,10 @@ import { GREETINGS as TB_GREETINGS, noteTurn as tbNoteTurn } from './theboys-the
 import { BOSS as NV_BOSS, KEYNOTE as NV_KEYNOTE, ROLES as NV_ROLES, RTX as NV_RTX, TOOLS as NV_TOOLS, WORDS as NV_WORDS } from './nvidia'
 import { nvFx, nvSince, rtxWord, setNvFeed, setNvModeState, takeNvMode } from './nvidia-show'
 import { fireNvTyped, matchNvTyped, nvEvent } from './nvidia-eggs'
+import type { NvEventKind } from './nvidia-eggs'
+// NVIDIA phase 2A (the eggs): the event wiring's memory and the spinner pool.
+import { nvAgents, nvClock, nvCmd, nvContext, nvLint, nvToolEnd, nvToolOk, nvToolStart, resetNvEggEvents } from './nvidia-eggevents'
+import { EGG_WORDS as NV_EGG_WORDS } from './nvidia-eggpools'
 import { COST_STEPS as TB_COST_STEPS, CURTAIN_RE as TB_CURTAIN_RE, CURTAIN_UP_RE as TB_CURTAIN_UP_RE, IDLE_NAP_MS as TB_IDLE_MS, idleFor as tbIdleFor, isCompaction as tbIsCompaction, isNight as tbIsNight, localDay as tbDay, noteBusy as tbNoteBusy, quiet as tbQuiet, resetEvents as tbResetEvents, resetShow as tbResetShow, toolEnd as tbToolEnd, toolStart as tbToolStart } from './theboys-show'
 import { REPLAYS as TB_REPLAYS, comebackDue as tbComebackDue, markComeback as tbMarkComeback, SPIN_BOOK, SPIN_BRAND, SPIN_GOLD, SPIN_NOIR, TOOLS_BRAND as TB_TOOLS, TOOLS_GOLD as TB_TOOLS_GOLD, boysEvent, errRun as tbErrRun, inFlight as tbInFlight, toolOk as tbToolOk, fireTyped as tbFire, parseCounts, prToast, resetBoys, scoreEnd, scoreStop as tbScoreStop, boysState, setBoysFx, setInFlight, toastOk as tbToastOk, typed as tbTyped } from './theboys-eggs'
 import { VERBS as INV_VERBS } from './invincible-cards'
@@ -830,6 +834,7 @@ async function bumpToday($: EngineInterface, change: Partial<Omit<Today, 'date'>
       capWarned = { date, level }
       appToast($, level === 2 ? `‼ Daily cap hit: ≈${fmtCost(todayCostUsd)} of ${fmtCost(dailyCapUsd)} today` : `! ${Math.round(pct)}% of today's ${fmtCost(dailyCapUsd)} cap used`, undefined, true)
       if (level === 2 && isBoys()) for (const t of boysEvent('cap', { at: await $.clock.now().catch(() => Date.now()), mode: boysWorn() })) tbToast($, t)
+      if (level === 2 && isNv()) await nvSay($, 'cap').catch(() => undefined)
     }
   }
 }
@@ -2055,7 +2060,7 @@ const NV_SKIN: Skin = {
   roles: [...NV_ROLES],
   effects: { scanlines: false, glitch: false },
   chat: true,
-  words: [...NV_WORDS],
+  words: [...NV_WORDS, ...NV_EGG_WORDS],
   toolWords: NV_TOOLS,
   backdrop: { fill: NV_KEYNOTE.bg, pattern: 'dots', ink: 'rgba(118,185,0,.06)' },
   tabs: { mission: '▦\uFE0E Mission Control', skins: '▦\uFE0E Skins' },
@@ -2156,6 +2161,19 @@ const nvUnpack = (v: string): { mode: NvMode; since: number } => {
 }
 let NV_MODE: { mode: NvMode; since: number } = { mode: 'keynote', since: 0 }
 const isNv = (): boolean => SKIN.id === 'nvidia'
+// NVIDIA phase 2A: raise an egg event (nvidia-eggevents.ts listens), toast what it says, and redraw both panels so an act it
+// started plays now. Toasts raised where there is no `$` (the band draw) wait here for the next tick.
+const NV_TOASTS: string[] = []
+async function nvSay($: EngineInterface, kind: NvEventKind, extra: { tool?: string; text?: string; n?: number } = {}): Promise<void> {
+  const at = await $.clock.now().catch(() => Date.now())
+  for (const t of nvEvent(kind, { at, mode: NV_MODE.mode, ...extra })) $.ui.toast(t)
+  await update($, bandTick, () => at)
+  await update($, paneTick, () => at)
+}
+// Phase 2A: this session's first prompt has been seen (E2, the jacket drop, is once a session).
+let NV_SESSION_SEEN = false
+// Phase 2A: tool errors in a row (SAFE MODE at three).
+let nvEggRun = 0
 // The step count last seen on the band (a step turning done sends a route from the die to its pad).
 let NV_STEPS_DONE = -1
 /** What each fight level means, in the command's answer. */
@@ -2717,6 +2735,38 @@ async function wearBoys($: EngineInterface, id: 'the-boys' | 'solidgold' | 'noir
     $.ui.toast('Curtain call. (Noir bows.)')
   } else $.ui.toast('Back in storage.')
 }
+// NVIDIA phase 2A: the clock eggs, once a second while worn (idle 10 / 20 min, after midnight, the cost steps, the model).
+async function nvTick($: EngineInterface, at: number, busy: boolean): Promise<void> {
+  for (const t of NV_TOASTS.splice(0)) $.ui.toast(t)
+  const e = await read($, env)
+  for (const k of nvClock(at, { busy, usd: e.costUsd ?? 0, ...(e.model ? { model: String(e.model) } : {}) })) await nvSay($, k)
+}
+// NVIDIA phase 2A: what a finished tool call raises: an error (the driver crash), a refused tool (the LICENSE DESK), a network tool
+// down (NVLINK DOWN), three errors in a row (SAFE MODE); a success grants a refused tool, approves a plan, or lands a new file.
+async function nvAfterTool($: EngineInterface, tool: string, result: unknown, isNew: boolean, path: string): Promise<void> {
+  const r = result as { isError?: boolean; is_error?: boolean; error?: unknown; result?: unknown; deny?: unknown } | null
+  const bad = Boolean(r && typeof r === 'object' && (r.isError === true || r.is_error === true || Boolean(r.error)))
+  const at = await $.clock.now().catch(() => Date.now())
+  if (bad) {
+    const text = typeof r?.error === 'string' ? r.error : typeof r?.result === 'string' ? r.result : 'error'
+    await nvSay($, 'tool-error', { tool })
+    if (/permission|denied|not permitted|EACCES/i.test(text)) await nvSay($, 'permission', { tool, text })
+    if (/^Web(?:Fetch|Search)$/.test(tool)) await nvSay($, 'net-error', { tool, text })
+    nvEggRun++
+    if (nvEggRun === 3) await nvSay($, 'errors3', { tool })
+    return
+  }
+  if (r?.deny !== undefined) return
+  nvEggRun = 0
+  const t = nvToolOk(tool, at)
+  if (t) {
+    $.ui.toast(t)
+    await update($, bandTick, () => at)
+    await update($, paneTick, () => at)
+  }
+  if (tool === 'ExitPlanMode') await nvSay($, 'plan', { tool })
+  else if (isNew) await nvSay($, 'new-file', { tool, text: path })
+}
 // The Boys' clock eggs, once a second while worn: E15 idle (10 min: Terror trots in and naps; 20 min: a line, once a session),
 // E14 after midnight (midnight to 5 AM local, once a night), E16 the session's cost passing $1, $5 and $20.
 async function boysTick($: EngineInterface, at: number, busy: boolean): Promise<void> {
@@ -2942,6 +2992,11 @@ async function er2ContextRule($: EngineInterface, ctx: number): Promise<void> {
     TB_CTX = ctx
     for (const t of evs) tbToast($, t)
   } else TB_CTX = ctx
+  // NVIDIA phase 2A: a compaction (DLSS COMPACTION), 85% (VRAM_8GB) and 95% (THE 16-PIN PLUG), each when crossed going up.
+  if (isNv()) {
+    const k = nvContext(ctx)
+    if (k) await nvSay($, k).catch(() => undefined)
+  } else nvContext(ctx)
   // Invincible: the first time the context passes 95% Omni-Man drops in with his line.
   if (isInv() && ctx >= 95 && INV_CTX < 95) INV_FX = { kind: 'think', at: await $.clock.now().catch(() => Date.now()) }
   INV_CTX = ctx
@@ -6472,7 +6527,12 @@ const running4 = (running: number, at: number): void => {
     // E13: 4+ in flight sends A-Train across (TURBO RUSH); the streak stays while they run.
     if (running >= 4 && was < 4) boysEvent('turbo', { at, mode: boysWorn() })
   }
-  if (isNv()) setNvFeed({ inFlight: running })
+  if (isNv()) {
+    setNvFeed({ inFlight: running })
+    // E14: 5 or more sub-agents running queue up behind the gamer (its toast waits for the next tick: no `$` here)
+    const t = nvAgents(running, at)
+    if (t) NV_TOASTS.push(t)
+  }
 }
 // A pane card with the theme's per-card roaming acts (Mike peeks at the log, sits on the task card) and rare eggs spliced in.
 const paneCard = (src: string, th: ThemeEggs, card: 'cred' | 'task' | 'log', at: number, ctxPct: number, party: boolean, working = false): string => {
@@ -7317,6 +7377,7 @@ const isLoopLive = (loops: Map<string, string> | null, id: string): boolean => i
 // What an agent's real end does besides its row: The Boys' cheer, its staffing savings saved.
 async function agentEnded($: EngineInterface, agentId: string, at: number, isAnswer: boolean): Promise<void> {
   if (isBoys() && isAnswer) for (const t of boysEvent('agent-done', { at, mode: boysWorn() })) tbToast($, t)
+  if (isNv() && isAnswer) await nvSay($, 'agent-done').catch(() => undefined)
   if (staffBaseline.delete(agentId)) await $.store.set(STAFF_SAVED_KEY, staffSaved.total).catch(() => undefined)
 }
 
@@ -7377,6 +7438,7 @@ async function finishIfIdle($: EngineInterface): Promise<void> {
   }
   // A follow-up Claude started after the job was done ends as quietly as it began.
   if (isBoys() && outcome === 'stopped') for (const t of boysEvent('cancel', { at, mode: boysWorn() })) tbToast($, t)
+  if (isNv() && outcome === 'stopped') await nvSay($, 'cancel').catch(() => undefined)
   if (boss.isFollowUp || outcome === 'stopped') return
   if (!outcome && isWorthACheer) bcsToast($, SKIN.id === 'gene' && mcgillNow(at) ? 'mcgill' : 'done', at)
   if (outcome === 'error') {
@@ -7404,6 +7466,10 @@ async function finishIfIdle($: EngineInterface): Promise<void> {
   if (isBoys()) {
     boysEvent('job-done', { at, mode: boysWorn() })
     if (isLong) for (const t of boysEvent('long-job', { at, mode: boysWorn() })) tbToast($, t)
+  }
+  if (isNv()) {
+    await nvSay($, 'job-done').catch(() => undefined)
+    if (isLong) await nvSay($, 'long-job').catch(() => undefined)
   }
   if (!isWorthACheer) {
     await paid
@@ -7850,6 +7916,8 @@ export const register: Register = (on, options) => {
     TB_COST = 0
     TB_IDLE = { from: 0, ten: false }
     TB_LINT_FAILED = false
+    resetNvEggEvents()
+    NV_SESSION_SEEN = false
     const started = await next(e)
     await registerEntryPoints($)
     await loadModelAliases($).catch(() => undefined)
@@ -7876,6 +7944,7 @@ export const register: Register = (on, options) => {
         await keepTime($, at)
         if (list.some(a => a.status === 'running' && a.heldAt)) await settleHeld($, at).catch(() => undefined)
         if (isBoys()) await boysTick($, at, boss.isWorking || st.isBusy || isRunning).catch(() => undefined)
+        if (isNv()) await nvTick($, at, boss.isWorking || st.isBusy || isRunning).catch(() => undefined)
         await watchStop($, at, list, boss).catch(() => undefined)
         // Free RAM is looked at only while work runs.
         if (boss.isWorking || st.isBusy || isRunning) void sampleGuard($, at, list.filter(a => a.status === 'running').length)
@@ -8168,8 +8237,15 @@ export const register: Register = (on, options) => {
     const tbPath = tbTool === 'Write' ? String((e as { file_path?: string }).file_path ?? '') : ''
     const tbNew = tbPath ? !(await $.fs.exists(tbPath).catch(() => true)) : false
     if (tbTool) tbToolStart(tbId, await $.clock.now().catch(() => Date.now()))
+    // NVIDIA phase 2A: the same moments for its event eggs (the oven after 90 s, a new file, a refused tool and its later success).
+    const nvTool = isNv() && !e.agentId ? String((e as { tool?: string }).tool ?? 'A tool') : ''
+    const nvId = `${(e as { tool_use_id?: string }).tool_use_id ?? ''}|nv|${Math.random()}`
+    const nvPath = nvTool === 'Write' ? String((e as { file_path?: string }).file_path ?? '') : ''
+    const nvNew = nvPath ? !(await $.fs.exists(nvPath).catch(() => true)) : false
+    if (nvTool) nvToolStart(nvId, nvTool, await $.clock.now().catch(() => Date.now()))
     try {
       const [result] = await Promise.all([next(e), tracking])
+      if (nvTool) await nvAfterTool($, nvTool, result, nvNew, nvPath).catch(() => undefined)
       if (tbTool) {
         await boysSpin($, tbTool, result).catch(() => undefined)
         const r = result as { isError?: boolean; deny?: unknown } | null
@@ -8181,6 +8257,7 @@ export const register: Register = (on, options) => {
       return result
     } finally {
       if (tbTool) tbToolEnd(tbId)
+      if (nvTool) nvToolEnd(nvId)
       if (e.agentId) await tracking.then(() => endTool($, e.agentId as string))
     }
   })
@@ -8278,6 +8355,30 @@ export const register: Register = (on, options) => {
       await update($, bandTick, () => at)
     } catch {
       // A garnish only.
+    }
+    return res
+  })
+  // NVIDIA phase 2A: a test run (BENCHMARK, then RTX OFF / RTX ON), a lint fixed, a git push (CLEARED CUSTOMS) or a force push.
+  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
+    if (!isNv()) return next(e)
+    const input = e as unknown as { command?: string; run_in_background?: boolean }
+    const said = nvCmd(String(input.command ?? ''))
+    const kind = said !== 'force' && said !== 'push' && input.run_in_background === true ? undefined : said
+    if (kind === 'test') await nvSay($, 'test-start').catch(() => undefined)
+    const res = await next(e)
+    if (!kind || (res as { deny?: unknown } | null)?.deny !== undefined) return res
+    try {
+      if (kind === 'lint') { if (nvLint(resultFailed(res))) await nvSay($, 'lint-fixed') }
+      else if (kind === 'push' || kind === 'force') { if (!resultFailed(res)) await nvSay($, kind === 'force' ? 'force-push' : 'push') }
+      else {
+        const r = res as { result?: unknown; isError?: boolean; is_error?: boolean; error?: unknown }
+        const n = parseCounts(typeof r?.result === 'string' ? r.result : JSON.stringify(r?.result ?? ''))
+        const flagged = r?.isError === true || r?.is_error === true || Boolean(r?.error)
+        const failed = n && n.pass + n.fail > 0 ? n.fail > 0 || flagged : resultFailed(res)
+        await nvSay($, failed ? 'test-fail' : 'test-clean', { n: n?.fail ?? 0 })
+      }
+    } catch {
+      // a garnish only
     }
     return res
   })
@@ -9551,6 +9652,14 @@ export const register: Register = (on, options) => {
     // egg table (nvidia-eggs.ts: whole phrases only, never a bare word).
     if (asked && isNv()) {
       const at = await $.clock.now().catch(() => Date.now())
+      // Phase 2A, E1: the first prompt of the (local) day gets the keynote opener (one a day, remembered across sessions); a later
+      // session's first prompt gets the jacket drop (E2) instead.
+      const nvDay = new Date(at).getFullYear() * 400 + new Date(at).getMonth() * 31 + new Date(at).getDate()
+      if (Number(await $.store.get('nvDay').catch(() => 0)) !== nvDay) {
+        await $.store.set('nvDay', nvDay).catch(() => undefined)
+        await nvSay($, 'resume').catch(() => undefined)
+      } else if (!NV_SESSION_SEEN) await nvSay($, 'session').catch(() => undefined)
+      NV_SESSION_SEEN = true
       const word = rtxWord(asked)
       if (word) await setNvMode($, word).catch(() => false)
       else {

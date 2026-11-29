@@ -33,6 +33,8 @@ export type NvTrigger = {
   toast?: string
   /** A hidden skin this unlocks (its secret id, `nvSecret(name)`). */
   unlocks?: string
+  /** Phase 2A: every one of these phrases must ALSO be in the prompt (T46: `hairdryer` + `serial number`). */
+  all?: string[]
 }
 const esc = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 /** A phrase as a regex: its words joined by any run of spaces or punctuation, whole words, any case. `solo`: the whole prompt. */
@@ -41,7 +43,7 @@ export const phraseRe = (phrase: string, solo = false): RegExp => {
   const body = words.join('[\\s,.:;!?\'"-]+')
   return solo ? new RegExp(`^\\s*${body}\\s*[.!]*\\s*$`, 'i') : new RegExp(`(?:^|[^a-z0-9])${body}(?![a-z0-9])`, 'i')
 }
-const TRIGGERS: { t: NvTrigger; res: RegExp[] }[] = []
+const TRIGGERS: { t: NvTrigger; res: RegExp[]; all?: RegExp[] }[] = []
 const FIRED = new Map<string, number>()
 /** Adds a typed trigger. Throws on a bare banned word (a phrase of one banned word) so a bad row fails its test, not a user. */
 export const registerNvTrigger = (t: NvTrigger): void => {
@@ -51,13 +53,13 @@ export const registerNvTrigger = (t: NvTrigger): void => {
     if (!words.length) throw new Error(`nvidia-eggs: empty phrase in ${t.id}`)
   }
   const i = TRIGGERS.findIndex(x => x.t.id === t.id)
-  const row = { t, res: t.phrases.map(p => phraseRe(p, t.solo)) }
+  const row = { t, res: t.phrases.map(p => phraseRe(p, t.solo)), ...(t.all?.length ? { all: t.all.map(p => phraseRe(p)) } : {}) }
   if (i >= 0) TRIGGERS[i] = row
   else TRIGGERS.push(row)
 }
 export const nvTriggers = (): NvTrigger[] => TRIGGERS.map(x => x.t)
 /** The first trigger a prompt matches (the table's order), or undefined. */
-export const matchNvTyped = (text: string): NvTrigger | undefined => TRIGGERS.find(x => x.res.some(r => r.test(String(text ?? ''))))?.t
+export const matchNvTyped = (text: string): NvTrigger | undefined => TRIGGERS.find(x => x.res.some(r => r.test(String(text ?? ''))) && (x.all ?? []).every(r => r.test(String(text ?? ''))))?.t
 /** Fires a matched trigger at `at` unless it is cooling down: stores its act as the typed act. Returns what to toast. */
 export const fireNvTyped = (t: NvTrigger, at: number): { toast?: string; unlocks?: string } | undefined => {
   const last = FIRED.get(t.id)

@@ -8,6 +8,8 @@ import { BADGES, CRED_WORDS, backdrop, credCard, factoryCard, heat, keynoteAlt, 
 import type { NvOrg } from './nvidia-cards'
 import { detourRects, traceLayer } from './nvidia-trace'
 import { nvActAt } from './nvidia-eggs'
+// Phase 2A (the eggs): the typed and event eggs register themselves on load; their light layer and the playing act's bust pose.
+import { nvEggLayer } from './nvidia-eggevents'
 import { NV_SWAP_MS, noteNv, nvFeed, nvMode, nvSince, nvTyped, setNvFeed, swapLive } from './nvidia-show'
 import { Act } from './stage/timeline'
 import * as fx from './stage/fx'
@@ -119,6 +121,9 @@ export const nvExtras = (m: NvMode) => (o: ExtraArgs): string => {
     if (t && !o.party && (t.kind === 'shipped')) out.push(cheerAct(o.W, o.H, m, t.at, o.stage))
     if (t && (t.kind === 'hot' || t.kind === 'throttle')) out.push(alertAct(o.W, o.H, m, t.kind, t.at, o.stage))
   }
+  // Phase 2A: the eggs' light layer (pane beats, the long-tool oven, the flat bust, the night's work light).
+  const egg = nvEggLayer({ W: o.W, H: o.H, at: o.at, m, surface: o.surface, ...(o.card ? { card: o.card } : {}), working: Boolean(o.working) })
+  if (egg) out.push(egg)
   const a = nvActAt(o.at)
   if (a) {
     const args = { W: o.W, H: o.H, at: o.at, start: a.start, m: m === 'rtx' ? 'rtx' as const : 'keynote' as const, surface: o.surface, ...(o.card ? { card: o.card } : {}), ...(o.stage ? { stage: o.stage } : {}), ...(o.task ? { task: o.task } : {}) }
@@ -137,6 +142,16 @@ export const withFactoryAct = (svg: string, m: NvMode): string => {
   const H = Number(/\bheight="([\d.]+)"/.exec(root)?.[1])
   const s = a.act.pane({ W, H, at, start: a.start, m, surface: 'pane', card: 'factory' })
   return s ? `${svg.slice(0, svg.lastIndexOf('</svg>'))}<!--dl-->${s}<!--/dl--></svg>` : svg
+}
+/** Phase 2A: the AI FACTORY's egg beats (ALLOCATED, SIGNED) on top of the act layer. */
+const withFactoryEggs = (svg: string, m: NvMode): string => {
+  const root = /^<svg\b[^>]*>/.exec(svg)?.[0]
+  if (!root) return svg
+  const at = nvFeed().at || Date.now()
+  const W = Number(/\bwidth="([\d.]+)"/.exec(root)?.[1])
+  const H = Number(/\bheight="([\d.]+)"/.exec(root)?.[1])
+  const s = nvEggLayer({ W, H, at, m, surface: 'pane', card: 'factory' })
+  return s ? `${svg.slice(0, svg.lastIndexOf('</svg>'))}${s}</svg>` : svg
 }
 
 /** A PCB label pill: a 1 px outline (or fill) with 2 px chamfered corners. */
@@ -168,7 +183,8 @@ export const nvTheme = (m: NvMode): ThemeEggs => {
       pill,
       ownEdge: true,
       cache: { fill: P.a, core: '#E8FFC2' },
-      figure: ctx => figure(m, { at: ctx?.at ?? 0, working: Boolean(ctx?.working), ctxPct: ctx?.ctxPct ?? 0, party: Boolean(ctx?.party), ...(ctx?.fx?.kind ? { pose: ctx.fx.kind } : {}) }),
+      // the bust's pose: the engine's fx, else the playing egg act's (phase 2A)
+      figure: ctx => { const pose = ctx?.fx?.kind ?? nvActAt(ctx?.at ?? 0)?.act.pose; return figure(m, { at: ctx?.at ?? 0, working: Boolean(ctx?.working), ctxPct: ctx?.ctxPct ?? 0, party: Boolean(ctx?.party), ...(pose ? { pose } : {}) }) },
       crew: (x, y, color, live) => crew(x, y, color, m, live),
       pip: (st, cx, cy) => pip(st, cx, cy, m),
       gauge: (xr, y, isWorking) => gauge(xr, y, isWorking, m),
@@ -185,7 +201,7 @@ export const nvTheme = (m: NvMode): ThemeEggs => {
     },
     legends: { title: 'PAST KEYNOTES', empty: 'No keynotes yet. A job of 3+ minutes gets one.', icon: '▣', alt: 'Past keynotes', toast: task => `Keynote archived: ${task}`, hidden: true },
     log: { draw: (W, beats, pick, _t, _f, _fr, now) => profilerCard(W, beats, pick, m, now ? now.working !== false : true), hasControls: true, alt: profilerAlt },
-    org: (W, root) => withFactoryAct(factoryCard(W, root as NvOrg, m), m),
+    org: (W, root) => withFactoryEggs(withFactoryAct(factoryCard(W, root as NvOrg, m), m), m),
     boot: BOOT,
     bootDraw: W => postStrip(W, m),
     greeting: GREETINGS[m],

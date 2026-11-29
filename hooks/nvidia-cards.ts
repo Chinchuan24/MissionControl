@@ -11,6 +11,7 @@ import { CSS, D, DIN, DISCLAIMER, FONT, M, MONO, T, archOf, core, dinW, esc, mon
 import type { NvMode } from './nvidia'
 import { nvFeed, nvTyped } from './nvidia-show'
 import { nvSecretFound } from './nvidia-eggs'
+import { nvCrawl } from './nvidia-eggevents'
 import { FrameBank } from './stage/frames'
 import { turntable } from './stage/turntable'
 import { px, spH, spW } from './invincible'
@@ -210,7 +211,7 @@ export const keynoteCard = (W: number, task: string, working: boolean, done: num
   // the lower third: LIVE ● KEYNOTE, then the joke crawl (working only; still at rest)
   if (working) {
     const ly = H - 22
-    const line = capLine(f.totalUsd, f.inFlight, legends.length)
+    const line = nvCrawl(capLine(f.totalUsd, f.inFlight, legends.length), at) // phase 2A: headlines, ▼/▲, event takeovers (M8)
     const tw = dinW('LIVE ● KEYNOTE', 9, 1) + 14
     const lw = sansW(line, 10.5) + 40
     s.push(`<rect x="8" y="${ly}" width="${W - 16}" height="16" fill="#000000"/><defs><clipPath id="nvlt"><rect x="${8 + tw}" y="${ly}" width="${W - 16 - tw}" height="16"/></clipPath></defs>`)
