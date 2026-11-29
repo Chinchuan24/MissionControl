@@ -3,12 +3,13 @@ import { expect, mock, test } from 'claude-code/testing'
 import { THEMES } from './themes'
 import { CASTS } from './cast'
 import { contrast } from './invincible'
-import { BAND_H, DISCLAIMER, KEYNOTE, RTX, ARCHS, archOf, chip, colX, colsIn, die, ep, epW, figure, foot, name, rankOf, slideAt, ticker } from './nvidia'
+import { BAND_H, CSS, DISCLAIMER, KEYNOTE, RTX, ARCHS, archOf, chip, colX, colsIn, die, ep, epW, figure, foot, name, rankOf, slideAt, ticker } from './nvidia'
 import { RTX_RE, nvFeed, noteNv, resetNv, rtxWord, setNvFeed, setNvModeState, setNvTyped } from './nvidia-show'
 import { BADGES, capLine, credCard, factoryCard, keynoteCard, postStrip, profilerCard, turnDue } from './nvidia-cards'
 import { BANNED_BARE, LOOK_PLAY_NAMES, NV_SECRETS, fireNvTyped, matchNvTyped, nvSecret, phraseRe, registerNvAct, registerNvTrigger, resetNvEggs } from './nvidia-eggs'
 import { cheerAct, swapLayer } from './nvidia-theme'
 import { switchFlavour } from './switch-flavours'
+import { TRACE_CSS } from './nvidia-trace'
 import { groupOf, skinTagline, GROUP_TITLE, GROUP_TAGLINE, SKIN_GROUPS } from './skinslook'
 import { audit, BUDGET, chars } from './stage/budget'
 import { playsOf } from './stage/replay'
@@ -303,4 +304,20 @@ test('nvidia mounted: the band wears KEYNOTE, `rtx on` as the whole prompt swaps
   expect(toasts).toContain('RTX OFF. Back to the keynote.')
   // the band's size at rest and at work, in both modes: well under the 70 k motion budget
   expect(chars(svg)).toBeLessThan(BUDGET.total.band - 1_000)
+})
+
+// ---------------------------------------------------------------- reduced motion: every loop stops, every act has a still frame
+test('nvidia: under reduced motion every looping class stops or hides; nothing animates a filter at rest', () => {
+  for (const css of [CSS, TRACE_CSS]) {
+    const [loops, reduced] = css.split('@media (prefers-reduced-motion: reduce)') as [string, string]
+    for (const m of loops.matchAll(/\.(nv[\w-]+)\{[^}]*animation/g)) {
+      const c = m[1] as string
+      // a class inside a route group (.nvR .nvRd) stops with its group
+      const ok = [c, c.replace(/\d+$/, ''), c.slice(0, 3)].some(k => new RegExp(`\\.${k}[,{]`).test(reduced))
+      expect([c, ok]).toEqual([c, true])
+    }
+    expect(/filter/.test(loops)).toBe(false)
+  }
+  // the band pieces at rest carry no filter at all
+  expect(/filter/.test(figure('rtx', {}) + die(64, 64, 400, 60, 'rtx', {}) + foot(1250, BAND_H, 'rtx', {}))).toBe(false)
 })

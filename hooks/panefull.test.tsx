@@ -33,6 +33,8 @@ const WEARS: { label: string; skin: string; theme?: ThemeKey; after?: string }[]
   { label: 'the-boys (off book)', skin: 'the-boys', theme: 'boys2', after: 'shock and awe, my son' },
   { label: 'solidgold', skin: 'solidgold', theme: 'solidgold' },
   { label: 'noir', skin: 'noir', theme: 'boysnoir' },
+  { label: 'nvidia', skin: 'nvidia', theme: 'nvidia' },
+  { label: 'nvidia (rtx on)', skin: 'nvidia', theme: 'nvidia2', after: 'rtx on' },
   { label: 'caliper', skin: 'caliper dark', theme: 'caliper' },
   { label: 'caliper (light)', skin: 'caliper light', theme: 'caliperlight' },
   { label: 'cyberpunk-2077', skin: 'cyberpunk-2077' },
