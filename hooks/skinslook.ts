@@ -15,7 +15,7 @@ export const GROUP_TAGLINE: Record<SkinGroup, string> = {
 
 const TV_CASTS = new Set(['mentalist', 'redjohn', 'breakingbad', 'heisenberg', 'bettercallsaul', 'gene', 'invincible', 'invincible2', 'boys', 'boys2', 'solidgold', 'boysnoir'])
 // Parodies of real companies: unofficial, not affiliated, our own marks only (NVIDIA: skins/README.md has the disclaimer).
-const PARODY_CASTS = new Set(['nvidia', 'nvidia2'])
+const PARODY_CASTS = new Set(['nvidia', 'nvidia2', 'nvbooth', 'nvkitchen', 'nvcompliant'])
 const CITY_CASTS = new Set(['runners', 'netrun', 'corpo', 'samurai', 'edgerunners2', 'capricorn'])
 
 /** The group a skin is shown under: a skin from the folder is "yours" whatever it looks like. */
@@ -50,6 +50,9 @@ const TAGLINES: Record<string, string> = {
   solidgold: 'Olive, brass and cream: live from 1983',
   noir: 'Near-black and one amber light: the silent one',
   nvidia: 'Unofficial parody: green silicon, black leather, RTX ON',
+  'nv-booth': 'A diner booth, 1993: vinyl red and coffee',
+  'nv-kitchen': 'The keynote from the kitchen: oven glow',
+  'nv-compliant': 'Performance capped for compliance',
 }
 
 /** The card's tagline: the short line for a built-in skin, else the description's first clause. */

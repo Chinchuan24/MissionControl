@@ -11,6 +11,7 @@ import { perWindow } from './stage/director'
 import { G0, R0, R1, R2, colX, colsIn, g3, pal, r1, unit } from './nvidia'
 import type { NvMode } from './nvidia'
 import { nvBusy, nvFeed, nvFxIn } from './nvidia-show'
+import { nvActDrawn } from './nvidia-room'
 import { pin } from './smooth'
 import { netLabel, netLabelPath } from './nvidia-eggevents'
 
@@ -19,7 +20,8 @@ export const ROUTE_MS = 2_200
 /** Routes are drawn this far ahead (an idle band redraws once a minute). */
 export const ROUTE_AHEAD = 75_000
 /** The bus: three traces 2.5 px apart that bend together (one path stroked three times: lime 6.5, ground 3.6, lime 1.2). */
-export const BUS_W = 6.5
+// phase 2B (bolder ROUTING): 8 px (was 6.5), a brighter glow, vias that flash as the head turns a corner
+export const BUS_W = 8
 export const TRACE_CSS = `
 .nvR{animation:nvR 2.2s linear both}@keyframes nvR{0%{opacity:0}.1%,61%{opacity:1}100%{opacity:0}}
 .nvR .nvRd,.nvR .nvRe,.nvR .nvRh,.nvR .nvRp,.nvR .nvRg,.nvR .nvRl{animation-delay:inherit;animation-duration:2.2s;animation-fill-mode:both;animation-timing-function:linear}
@@ -28,9 +30,11 @@ export const TRACE_CSS = `
 .nvRh{animation-name:nvRh}@keyframes nvRh{0%,11%{stroke-dashoffset:var(--h0);opacity:1}33.9%{stroke-dashoffset:var(--h1);opacity:1}34%,100%{opacity:0}}
 .nvRp{animation-name:nvRp}@keyframes nvRp{0%,4%,8%,12%{fill:var(--w)}2%,6%,10%{fill:var(--c)}13%,61%{fill:var(--h)}82%,100%{fill:var(--c)}}
 .nvRl{animation-name:nvRl}@keyframes nvRl{0%,34%{opacity:0}36%,61%{opacity:1}74%,100%{opacity:0}}
-.nvRg{animation-name:nvRg}@keyframes nvRg{0%,33.9%{opacity:0}34%,61%{opacity:.25}78%,100%{opacity:0}}
+.nvRg{animation-name:nvRg}@keyframes nvRg{0%,33.9%{opacity:0}34%,61%{opacity:.45}78%,100%{opacity:0}}
+.nvRv{opacity:0;animation:nvRv .32s steps(2,end)}@keyframes nvRv{0%{opacity:1}100%{opacity:.4}}
+.nvPv{animation:nvPv 1.6s steps(1) infinite}@keyframes nvPv{0%,12%{opacity:1}13%,100%{opacity:.3}}
 .nvP{animation:nvP var(--pd,4s) steps(var(--ps,48)) infinite}@keyframes nvP{to{stroke-dashoffset:var(--pl)}}
-@media (prefers-reduced-motion: reduce){.nvR,.nvP{display:none}}`
+@media (prefers-reduced-motion: reduce){.nvR,.nvRv,.nvP,.nvPv{display:none}}`
 
 type Pt = [number, number]
 export type Route = { id: string; start: number; pts: Pt[]; hot: boolean; kind: string }
@@ -134,7 +138,7 @@ export const routesAt = (a: TraceArgs): Route[] => {
     const span = Math.max(160, (xr - 20) * (0.45 + unit(`nvrs|${s}`) * 0.5))
     const xa = 20 + unit(`nvrx|${s}`) * Math.max(0, xr - 20 - span)
     const flip = unit(`nvrd|${s}`) < 0.4
-    const pts = routeAlong(rail, flip ? xa + span : xa, flip ? xa : xa + span, rects(), a.working ? 2 : 1, `nvr${s}`)
+    const pts = routeAlong(rail, flip ? xa + span : xa, flip ? xa : xa + span, rects(), a.working ? 3 : 1, `nvr${s}`)
     out.push({ id: `a${s % 100000}`, start: s, pts, hot: hotCtx, kind: 'ambient' })
   }
   const wk = stage.wide?.keep ?? []
@@ -152,6 +156,10 @@ export const routesAt = (a: TraceArgs): Route[] => {
       const fx = 68 + colX(lit - 1) + 1.5
       const px = 25 + Math.min(15, e.data?.i ?? 0) * 13
       out.push({ id, start: e.at, kind: 'step', hot: hotCtx, pts: [[fx, 79.5], [fx, R2], [px, R2], [px, 91]] })
+    } else if (e.kind === 'done') {
+      // phase 2B: the job's end SURGES along both buses, right to left on R1 and left to right on R2
+      out.push({ id: `${id}a`, start: e.at, kind: 'surge', hot: false, pts: [[xr - 6, R1], [20, R1]] })
+      out.push({ id: `${id}b`, start: e.at + 150, kind: 'surge', hot: false, pts: [[20, R2], [xr - 6, R2]] })
     } else if (e.kind === 'saturated') {
       out.push({ id: `${id}a`, start: e.at, kind: 'saturated', hot: hotCtx, pts: [[20, R1], [xr - 6, R1]] })
       out.push({ id: `${id}b`, start: e.at, kind: 'saturated', hot: hotCtx, pts: [[xr - 6, R2], [20, R2]] })
@@ -199,10 +207,18 @@ export const routeSvg = (r: Route, m: NvMode): string => {
   const pad = (x: number, y: number) => `<circle class="nvRp" data-nvt="pad" cx="${r1(x)}" cy="${r1(y)}" r="2.4"/>`
   const layers = single
     ? `<path class="nvRd" data-nvt="route" d="${d}" fill="none" stroke-width="1.6" stroke-dasharray="${L} ${L}"/>`
-    : `<path class="nvRd" data-nvt="route" d="${d}" fill="none" stroke-width="${BUS_W}" stroke-linejoin="round" stroke-dasharray="${L} ${L}"/><path class="nvRe" d="${d}" fill="none" stroke="${P.tile}" stroke-width="3.6" stroke-linejoin="round" stroke-dasharray="${L} ${L}"/><path class="nvRd" d="${d}" fill="none" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="${L} ${L}"/>`
+    : `<path class="nvRd" data-nvt="route" d="${d}" fill="none" stroke-width="${BUS_W}" stroke-linejoin="round" stroke-dasharray="${L} ${L}"/><path class="nvRe" d="${d}" fill="none" stroke="${P.tile}" stroke-width="4.2" stroke-linejoin="round" stroke-dasharray="${L} ${L}"/><path class="nvRd" d="${d}" fill="none" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="${L} ${L}"/>`
   const glow = single ? '' : `<path class="nvRg" data-nvt="glow" d="${d}" fill="none" stroke="${hot}" stroke-width="${BUS_W}" stroke-linejoin="round" opacity="0"/>`
-  const head = `<path class="nvRh" d="${d}" fill="none" stroke="${P.hot}" stroke-width="${single ? 2 : 3}" stroke-dasharray="6 ${L + 6}" stroke-dashoffset="6"/>`
-  return `<g class="nvR" data-nv="route" data-k="${r.kind}" style="animation-delay:calc(${pin(r.start)} + 0s);--L:${L}px;--h0:6px;--h1:${6 - L}px;--h:${hot};--c:${P.copper};--w:${P.hot}" pointer-events="none" data-w="${wOuter}">${glow}${layers}${head}${single ? '' : busLabel(r, m)}${pad(x0, y0)}${pad(x1, y1)}</g>`
+  const head = `<path class="nvRh" d="${d}" fill="none" stroke="${P.hot}" stroke-width="${single ? 2.2 : 4}" stroke-dasharray="8 ${L + 8}" stroke-dashoffset="8"/>`
+  // the vias where the route turns flash white-hot as the head passes (the head runs from 11% to 34% of the 2.2 s)
+  let run = 0
+  let vias = ''
+  for (let i = 1; i < r.pts.length - 1; i++) {
+    run += Math.hypot((r.pts[i] as Pt)[0] - (r.pts[i - 1] as Pt)[0], (r.pts[i] as Pt)[1] - (r.pts[i - 1] as Pt)[1])
+    const [vx, vy] = r.pts[i] as Pt
+    vias += `<circle class="nvRv" data-nvt="pad" cx="${r1(vx)}" cy="${r1(vy)}" r="${single ? 2 : 3}" fill="${P.hot}" style="animation-delay:calc(${pin(r.start)} + ${(0.242 + (run / Math.max(1, L)) * 0.504).toFixed(3)}s)"/>`
+  }
+  return `<g class="nvR" data-nv="route" data-k="${r.kind}" style="animation-delay:calc(${pin(r.start)} + 0s);--L:${L}px;--h0:6px;--h1:${6 - L}px;--h:${hot};--c:${P.copper};--w:${P.hot}" pointer-events="none" data-w="${wOuter}">${glow}${layers}${head}${single ? '' : busLabel(r, m)}${pad(x0, y0)}${pad(x1, y1)}</g>${vias}`
 }
 
 /** The rails a packet rides, by tools in flight: 0 (thinking) R1 slow; 1 R1; 2 + R2 back; 3 + R0 and the gutters; 4+ every rail,
@@ -212,7 +228,8 @@ export const packets = (W: number, H: number, m: NvMode, o: { inFlight: number; 
   const n = o.inFlight
   const lap = n === 0 ? 8 : o.burn > 10_000 ? 2.5 : o.burn >= 2_000 ? 4 : 6
   const col = o.ctxPct >= 95 ? P.alert : o.ctxPct >= 85 ? P.warn : P.a
-  const k = n >= 4 ? 2 : 1
+  // phase 2B: more packets while tools run (2 a rail from two tools, 3 from four)
+  const k = n >= 4 ? 3 : n >= 2 ? 2 : 1
   const rails: [string, number, boolean][] = [[`M14 ${R1}H${W - 14}`, W - 28, false]]
   if (n >= 2) rails.push([`M${W - 14} ${R2}H14`, W - 28, true])
   if (n >= 3) rails.push([`M14 ${R0}H${W - 14}`, W - 28, false], [`M${G0} 14V${H - 14}`, H - 28, false], [`M${r1(g3(W))} ${H - 20}V14`, H - 34, false])
@@ -223,8 +240,11 @@ export const packets = (W: number, H: number, m: NvMode, o: { inFlight: number; 
     const steps = Math.max(4, Math.round(dur * 12))
     const ph = (unit(`nvpk|${i}`) * dur).toFixed(2)
     const st = (shift: number) => `--pl:${r1(shift - per)}px;--pd:${dur.toFixed(2)}s;--ps:${steps};animation-delay:-${ph}s`
-    s += `<path class="nvP" data-nvt="packet" d="${d}" fill="none" stroke="${col}" stroke-width="1.8" stroke-dasharray="5 ${r1(per - 5)}" style="${st(0)}"/>`
-    s += `<path class="nvP" d="${d}" fill="none" stroke="${P.hot}" stroke-width="1.8" stroke-dasharray="2 ${r1(per - 2)}" stroke-dashoffset="-3" style="${st(-3)}"/>`
+    s += `<path class="nvP" data-nvt="packet" d="${d}" fill="none" stroke="${col}" stroke-width="2.4" stroke-dasharray="6 ${r1(per - 6)}" style="${st(0)}"/>`
+    s += `<path class="nvP" d="${d}" fill="none" stroke="${P.hot}" stroke-width="2.4" stroke-dasharray="2 ${r1(per - 2)}" stroke-dashoffset="-4" style="${st(-4)}"/>`
+    // phase 2B: branch points on the horizontal rails, vias that blink as traffic passes (stepped, seeded)
+    const hy = /^M[\d.]+ ([\d.]+)H/.exec(d)?.[1]
+    if (hy) for (let b = 0; b < 4; b++) s += `<circle class="nvPv" data-nvt="pad" cx="${r1(30 + unit(`nvbr|${i}|${b}`) * (W - 60))}" cy="${hy}" r="1.8" fill="${P.hot}" style="animation-delay:-${(unit(`nvbd|${i}|${b}`) * 1.6).toFixed(2)}s"/>`
     void back
   })
   return `<g data-nv="packets" pointer-events="none">${s}</g>`
@@ -239,10 +259,11 @@ export const fuse = (W: number, m: NvMode): string => {
 /** The whole ROUTING layer on the band at `at`: packets while working, the due routes, the fuse at 95%. */
 export const traceLayer = (a: TraceArgs): string => {
   const f = nvFeed()
-  const hush = nvBusy(a.at, a.at + 1, a.working)
+  // phase 2B: an act drawn ahead of its start (a fight's pre-roll) also hushes the packets and the ambient routes (nvidia-room.ts)
+  const hush = nvBusy(a.at, a.at + 1, a.working) || nvActDrawn(a.at, a.working)
   let s = ''
   if (a.working && !hush && !a.party) s += packets(a.W, a.H, a.m, { inFlight: f.inFlight, burn: f.burn, ctxPct: a.ctxPct })
-  for (const r of routesAt(a)) s += routeSvg(r, a.m)
+  for (const r of routesAt(a)) if (!hush || r.kind !== 'ambient') s += routeSvg(r, a.m)
   if (a.ctxPct >= 95) s += fuse(a.W, a.m)
   return s ? `<g data-nv="trace"><style>${TRACE_CSS}</style>${s}</g>` : ''
 }

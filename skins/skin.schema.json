@@ -234,7 +234,10 @@
         "edgerunners2",
         "capricorn",
         "nvidia",
-        "nvidia2"
+        "nvidia2",
+        "nvbooth",
+        "nvkitchen",
+        "nvcompliant"
       ],
       "description": "Characters in place of the crabs: mentalist, breakingbad, bettercallsaul, invincible and caliper ship with the mod, the others need the Cyberpunk Skins add-on. Leave out of your own skins."
     }

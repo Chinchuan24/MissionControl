@@ -7,6 +7,7 @@ import { BAND_H, CSS, DISCLAIMER, KEYNOTE, RTX, ARCHS, archOf, chip, colX, colsI
 import { RTX_RE, nvFeed, noteNv, resetNv, rtxWord, setNvFeed, setNvModeState, setNvTyped } from './nvidia-show'
 import { BADGES, capLine, credCard, factoryCard, keynoteCard, postStrip, profilerCard, turnDue } from './nvidia-cards'
 import { BANNED_BARE, LOOK_PLAY_NAMES, NV_SECRETS, fireNvTyped, matchNvTyped, nvSecret, phraseRe, registerNvAct, registerNvTrigger, resetNvEggs } from './nvidia-eggs'
+import { NV_HIDDEN_IDS } from './nvidia-turns'
 import { cheerAct, swapLayer } from './nvidia-theme'
 import { switchFlavour } from './switch-flavours'
 import { TRACE_CSS } from './nvidia-trace'
@@ -184,8 +185,11 @@ test('nvidia: YOUR SILICON turns its card only near the top of the hour (all 8 v
   expect(chars(turning)).toBeLessThan(30_000 - 1_000)
   expect(BADGES.length).toBe(9)
   expect(credCard(480, { ...BLANK_CRED, found: ['heisenberg'] }, 'keynote')).toContain('???')
-  expect(credCard(480, { ...BLANK_CRED, found: [nvSecret('rtxon')] }, 'keynote')).not.toContain('???')
+  expect(credCard(480, { ...BLANK_CRED, found: [nvSecret('booth')] }, 'keynote')).not.toContain('???')
   expect(NV_SECRETS.every(s => s.startsWith('nv-'))).toBe(true)
+  // the secrets are exactly the three hidden skins' flags (RTX ON is a mode, never a flag)
+  expect([...NV_SECRETS].sort()).toEqual([...NV_HIDDEN_IDS].sort())
+  expect(NV_SECRETS).not.toContain(nvSecret('rtxon'))
 })
 test('nvidia: the boot strip carries the parody disclaimer as its hover title; the disclaimer says not affiliated', () => {
   expect(postStrip(480, 'keynote')).toContain('<title>')

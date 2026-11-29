@@ -65,7 +65,7 @@ export const fireNvTyped = (t: NvTrigger, at: number): { toast?: string; unlocks
   const last = FIRED.get(t.id)
   if (last !== undefined && at - last < (t.cooldownMs ?? 120_000)) return undefined
   FIRED.set(t.id, at)
-  if (ACTS.has(t.id)) setNvTyped(t.id, at)
+  if (ACTS.has(t.id)) setNvTyped(t.id, at, ACTS.get(t.id)?.ms)
   return { ...(t.toast ? { toast: t.toast } : {}), ...(t.unlocks ? { unlocks: t.unlocks } : {}) }
 }
 
@@ -123,11 +123,12 @@ export const NV_BUST_POSES: Record<string, Sprite[]> = { grin: [NV_JENSEN_BUST_G
 export const registerNvPose = (name: string, patches: Sprite[]): void => { NV_BUST_POSES[name] = patches }
 
 // ---------------------------------------------------------------- secret flags (this skin's own namespace)
-/** Every hidden skin of this skin gets its own flag in this namespace (`withFound(c, nvSecret('rtxon'))`): finding one never
- *  lights another skin's secret. The bible's three are reserved. */
+/** Every hidden skin of this skin gets its own flag in this namespace (`withFound(c, nvSecret('booth'))`): finding one never
+ *  lights another skin's secret. The three hidden skins' flags (their skin ids, nvidia-turns.ts `NV_HIDDEN`). RTX ON is a mode of
+ *  the look (`rtx on` / `rtx off`), not a hidden skin, so it has no flag. */
 export const NV_SECRET_PREFIX = 'nv-'
 export const nvSecret = (name: string): string => `${NV_SECRET_PREFIX}${name.replace(/[^a-z0-9-]/g, '')}`
-export const NV_SECRETS = [nvSecret('rtxon'), nvSecret('kitchen'), nvSecret('compliant')] as const
+export const NV_SECRETS = [nvSecret('booth'), nvSecret('kitchen'), nvSecret('compliant')] as const
 /** The flag the YOUR SILICON wafer's last (veiled) die stands for: any of this skin's own secrets. */
 export const nvSecretFound = (found: string[] | undefined): boolean => (found ?? []).some(id => id.startsWith(NV_SECRET_PREFIX))
 

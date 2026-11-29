@@ -30,13 +30,16 @@ import { ERA1, ERA2, TITLE_WORDS as INV_WORDS } from './invincible'
 import { BOOK as TB_BOOK, BRAND as TB_BRAND, GOLD as TB_GOLD, NOIR as TB_NOIR } from './theboys'
 import type { Mode as BoysMode } from './theboys'
 import { GREETINGS as TB_GREETINGS, noteTurn as tbNoteTurn } from './theboys-theme'
-import { BOSS as NV_BOSS, KEYNOTE as NV_KEYNOTE, ROLES as NV_ROLES, RTX as NV_RTX, TOOLS as NV_TOOLS, WORDS as NV_WORDS } from './nvidia'
+import { BOSS as NV_BOSS, KEYNOTE as NV_KEYNOTE, ROLES as NV_ROLES, RTX as NV_RTX, TOOLS as NV_TOOLS, WORDS as NV_WORDS, pal as nvPalOf } from './nvidia'
 import { nvFx, nvSince, rtxWord, setNvFeed, setNvModeState, takeNvMode } from './nvidia-show'
 import { fireNvTyped, matchNvTyped, nvEvent } from './nvidia-eggs'
 import type { NvEventKind } from './nvidia-eggs'
 // NVIDIA phase 2A (the eggs): the event wiring's memory and the spinner pool.
 import { nvAgents, nvClock, nvCmd, nvContext, nvLint, nvToolEnd, nvToolOk, nvToolStart, resetNvEggEvents } from './nvidia-eggevents'
 import { EGG_WORDS as NV_EGG_WORDS } from './nvidia-eggpools'
+// phase 2B (hidden skins): THE BOOTH 1993, KITCHEN KEYNOTE, COMPLIANT EDITION
+import { NV_HIDDEN, nvHiddenAsk, nvHiddenOf, setNvTurn } from './nvidia-turns'
+import type { NvHidden } from './nvidia-turns'
 import { COST_STEPS as TB_COST_STEPS, CURTAIN_RE as TB_CURTAIN_RE, CURTAIN_UP_RE as TB_CURTAIN_UP_RE, IDLE_NAP_MS as TB_IDLE_MS, idleFor as tbIdleFor, isCompaction as tbIsCompaction, isNight as tbIsNight, localDay as tbDay, noteBusy as tbNoteBusy, quiet as tbQuiet, resetEvents as tbResetEvents, resetShow as tbResetShow, toolEnd as tbToolEnd, toolStart as tbToolStart } from './theboys-show'
 import { REPLAYS as TB_REPLAYS, comebackDue as tbComebackDue, markComeback as tbMarkComeback, SPIN_BOOK, SPIN_BRAND, SPIN_GOLD, SPIN_NOIR, TOOLS_BRAND as TB_TOOLS, TOOLS_GOLD as TB_TOOLS_GOLD, boysEvent, errRun as tbErrRun, inFlight as tbInFlight, toolOk as tbToolOk, fireTyped as tbFire, parseCounts, prToast, resetBoys, scoreEnd, scoreStop as tbScoreStop, boysState, setBoysFx, setInFlight, toastOk as tbToastOk, typed as tbTyped } from './theboys-eggs'
 import { VERBS as INV_VERBS } from './invincible-cards'
@@ -2066,7 +2069,16 @@ const NV_SKIN: Skin = {
   tabs: { mission: '▦\uFE0E Mission Control', skins: '▦\uFE0E Skins' },
 }
 
-const BUILT_IN_SKINS: Skin[] = [DEFAULT_SKIN, CRAB_SKIN, CALIPER_SKIN, MENTALIST_SKIN, BREAKING_BAD_SKIN, CYBER_SKIN, ARASAKA_SKIN, LUCY_SKIN, SAMURAI_SKIN, RED_JOHN_SKIN, HEISENBERG_SKIN, BETTER_CALL_SAUL_SKIN, GENE_SKIN, INVINCIBLE_SKIN, BOYS_SKIN, SOLIDGOLD_SKIN, NOIR_SKIN, NV_SKIN, EDGERUNNERS2_SKIN, CAPRICORN_SKIN]
+// phase 2B (hidden skins): NVIDIA's three hidden looks (nvidia-turns.ts, nvidia-hidden.ts). Each is its own skin, cast and secret
+// flag (its id, `nv-…`): `founders booth`, `kitchen keynote`, `compliant edition` / `h20 mode` typed on NVIDIA put one on; `check
+// please`, `back to the stage`, `license granted` typed while wearing it (or the picker) go back.
+const nvHiddenSkin = (h: NvHidden): Skin => {
+  const P = nvPalOf(h.mode)
+  return { ...NV_SKIN, id: h.id, cast: h.cast, hidden: true, name: h.name, description: h.description, colors: { accent: P.a, accent2: P.a2, done: P.done, warn: P.warn, alert: P.alert, meter: P.a, text: P.text, subtext: P.sub, muted: P.muted, tile: P.tile, track: P.track, line: P.line, grid: P.grid }, words: [...h.words, ...NV_WORDS.slice(0, 6)], backdrop: { fill: P.bg, pattern: 'dots', ink: 'rgba(255,240,220,.05)' } }
+}
+const NV_HIDDEN_SKINS: Skin[] = NV_HIDDEN.map(nvHiddenSkin)
+
+const BUILT_IN_SKINS: Skin[] = [DEFAULT_SKIN, CRAB_SKIN, CALIPER_SKIN, MENTALIST_SKIN, BREAKING_BAD_SKIN, CYBER_SKIN, ARASAKA_SKIN, LUCY_SKIN, SAMURAI_SKIN, RED_JOHN_SKIN, HEISENBERG_SKIN, BETTER_CALL_SAUL_SKIN, GENE_SKIN, INVINCIBLE_SKIN, BOYS_SKIN, SOLIDGOLD_SKIN, NOIR_SKIN, NV_SKIN, ...NV_HIDDEN_SKINS, EDGERUNNERS2_SKIN, CAPRICORN_SKIN]
 
 // Only plain colour and font values reach the drawings: a skin file cannot
 // smuggle markup into an Svg.
@@ -2174,6 +2186,8 @@ async function nvSay($: EngineInterface, kind: NvEventKind, extra: { tool?: stri
 let NV_SESSION_SEEN = false
 // Phase 2A: tool errors in a row (SAFE MODE at three).
 let nvEggRun = 0
+// phase 2B (hidden skins): NVIDIA or one of its hidden looks (the live feed and the routes follow them all).
+const isNvFam = (): boolean => isNv() || Boolean(nvHiddenOf(SKIN.id))
 // The step count last seen on the band (a step turning done sends a route from the die to its pad).
 let NV_STEPS_DONE = -1
 /** What each fight level means, in the command's answer. */
@@ -2711,6 +2725,23 @@ async function setNvMode($: EngineInterface, mode: NvMode): Promise<boolean> {
   await update($, bandTick, () => now).catch(() => undefined)
   await update($, paneTick, () => now).catch(() => undefined)
   return true
+}
+// phase 2B (hidden skins): puts on (or takes off) one of NVIDIA's hidden looks. Its turn (nvidia-turns.ts) is pinned to now; the
+// first find sets ITS OWN flag (foundSecret: its id), never another skin's.
+async function wearNvHidden($: EngineInterface, from: string, to: string): Promise<void> {
+  const k = SKINS.get(to)
+  if (!k) return
+  const at = await $.clock.now().catch(() => Date.now())
+  setNvTurn(from, to, at)
+  applySkin(k)
+  await $.store.set('skin', k.id).catch(() => undefined)
+  await update($, skin, () => k.id)
+  await retitle($).catch(() => undefined)
+  const was = nvHiddenOf(from)?.mode
+  if (k.hidden) await foundSecret($, k).catch(() => undefined)
+  else $.ui.toast(was === 'compliant' ? 'License granted. Full performance restored.' : was === 'booth' ? 'Check, please. The keynote is starting.' : 'On stage. The oven can wait.')
+  await update($, bandTick, () => at).catch(() => undefined)
+  await update($, paneTick, () => at).catch(() => undefined)
 }
 // Puts on (or takes off) SOLID GOLD, the hidden skin: the transition is pinned to now.
 async function wearBoys($: EngineInterface, id: 'the-boys' | 'solidgold' | 'noir'): Promise<void> {
@@ -6527,8 +6558,8 @@ const running4 = (running: number, at: number): void => {
     // E13: 4+ in flight sends A-Train across (TURBO RUSH); the streak stays while they run.
     if (running >= 4 && was < 4) boysEvent('turbo', { at, mode: boysWorn() })
   }
+  if (isNvFam()) setNvFeed({ inFlight: running })
   if (isNv()) {
-    setNvFeed({ inFlight: running })
     // E14: 5 or more sub-agents running queue up behind the gamer (its toast waits for the next tick: no `$` here)
     const t = nvAgents(running, at)
     if (t) NV_TOASTS.push(t)
@@ -6860,7 +6891,7 @@ const slimBandSvg = (OW: number, d: HudData): string => {
     // The band's words in the span (the activity, the step's words, the tip): an act that can route around them does.
     text: words,
   }
-  if (isNv()) {
+  if (isNvFam()) {
     setNvFeed({ at: d.at, ctxPct: d.ctxPct, limitPct: d.limitPct ?? 0, burn: d.burnPerMin, totalUsd: d.session.total })
     if (NV_STEPS_DONE >= 0 && stepDone > NV_STEPS_DONE && d.isWorking) nvFx('step', d.at, { i: stepDone - 1 })
     NV_STEPS_DONE = stepDone
@@ -9650,7 +9681,11 @@ export const register: Register = (on, options) => {
     }
     // NVIDIA (the prompt goes on unchanged): `rtx on` / `rtx off` as the WHOLE prompt switch the mode; anything else goes to the
     // egg table (nvidia-eggs.ts: whole phrases only, never a bare word).
-    if (asked && isNv()) {
+    // phase 2B (hidden skins): on NVIDIA an unlock phrase puts on a hidden look; on a hidden look its way-back phrase returns to
+    // NVIDIA (nvidia-turns.ts `nvHiddenAsk`: whole phrases only). The egg table below then sits this prompt out.
+    const nvHid = asked && isNvFam() ? nvHiddenAsk(SKIN.id, asked) : undefined
+    if (nvHid) await wearNvHidden($, nvHid.from, nvHid.to).catch(() => undefined)
+    if (asked && isNv() && !nvHid) {
       const at = await $.clock.now().catch(() => Date.now())
       // Phase 2A, E1: the first prompt of the (local) day gets the keynote opener (one a day, remembered across sessions); a later
       // session's first prompt gets the jacket drop (E2) instead.

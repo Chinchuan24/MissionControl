@@ -61,6 +61,8 @@ export const postStrip = (W: number, m: NvMode, at = nvFeed().at || Date.now(), 
 // ---------------------------------------------------------------- 2. YOUR SILICON: the level card
 /** The badges as dies on the wafer: the shared ids (the store's), our names. The last one is the veiled secret die. */
 export const BADGES: Badge[] = SHARED_BADGES.map(b => ({ ...b, ...({ choom: { name: 'FIRST TAPE-OUT', icon: '▣' }, merc: { name: 'VOLUME PRODUCTION', icon: '▦' }, edgerunner: { name: 'SOLD OUT', icon: '★' }, legend: { name: 'FLAGSHIP DIE', icon: '♛' }, netrunner: { name: 'HYPERSCALER', icon: '⌁' }, crewboss: { name: 'SUPERPOD', icon: '⚑' }, chromed: { name: 'THERMAL LIMIT', icon: '♨' }, owl: { name: 'NIGHT SHIFT FAB', icon: '☾' }, samurai: { name: 'SECRET SILICON', icon: '◆' } } as Record<string, { name: string; icon: string }>)[b.id] ?? {} }))
+/** phase 2B: the hidden skins' dies (id = the skin's own secret flag; nvidia-turns.ts NV_HIDDEN), in the wafer's right edge. */
+const HIDDEN_DIES: [string, string, string, string][] = [['nv-booth', '☕', 'THE BOOTH, 1993', 'Found where it started.'], ['nv-kitchen', '♨', 'KITCHEN KEYNOTE', 'Found the spatulas.'], ['nv-compliant', '▤', 'COMPLIANT EDITION', 'Found the paperwork.']]
 export const CRED_WORDS = { badges: BADGES, cases: 'JOBS SHIPPED', long: 'LONG RUNS', all: 'FULL WAFER. EVERY DIE LIT.' }
 const TURN_AHEAD = 75_000
 const TURN_S = 2.4
@@ -137,13 +139,22 @@ export const credCard = (W: number, c: Cred, m: NvMode): string => {
   const secret = nvSecretFound(c.found)
   s.push(`<circle cx="${wx}" cy="${wy}" r="34" fill="#20262A" stroke="${P.silver}" stroke-width="1.2"/><path d="M${wx - 8} ${wy + 33.1}h16" stroke="${P.tile}" stroke-width="2"/>`)
   const got = BADGES.filter(b => (b.id === 'samurai' ? secret : c.badges.includes(b.id))).length
+  // the dies share one font group (phase 2B: about 1 k saved, room for the hidden dies below)
+  s.push(`<g font-family="${FONT}" font-size="8" text-anchor="middle">`)
   BADGES.forEach((b, i) => {
     const dx = wx - 22 + (i % 3) * 16
     const dy = wy - 22 + Math.floor(i / 3) * 16
     const earned = b.id === 'samurai' ? secret : c.badges.includes(b.id)
     const veiled = b.id === 'samurai' && !earned
-    s.push(`<g><title>${esc(veiled ? '???: Keep exploring.' : `${b.name}: ${b.how}`)}</title><rect x="${dx}" y="${dy}" width="13" height="13" rx="1" fill="${earned ? P.a : P.track}" stroke="${earned ? P.a2 : P.line}" stroke-width=".8"/><text x="${dx + 6.5}" y="${dy + 9.6}" text-anchor="middle" font-family="${FONT}" font-size="8" fill="${earned ? P.ink : P.muted}">${esc(veiled ? '?' : b.icon)}</text></g>`)
+    s.push(`<g><title>${esc(veiled ? '???: Keep exploring.' : `${b.name}: ${b.how}`)}</title><rect x="${dx}" y="${dy}" width="13" height="13" rx="1" fill="${earned ? P.a : P.track}" stroke="${earned ? P.a2 : P.line}" stroke-width=".8"/><text x="${dx + 6.5}" y="${dy + 9.6}" fill="${earned ? P.ink : P.muted}">${esc(veiled ? '?' : b.icon)}</text></g>`)
   })
+  // phase 2B: the three hidden skins' own dies on the wafer's right edge, a `?` until each one's own flag is found
+  s.push(`<g data-h="dies" font-size="5.5" text-anchor="middle">${HIDDEN_DIES.map(([id, icon, name, how], i) => {
+    const on = (c.found ?? []).includes(id)
+    const dy = wy - 13 + i * 9
+    return `<g><title>${esc(on ? `${name}: ${how}` : 'A hidden die. Keep exploring.')}</title><rect x="${wx + 26}" y="${dy}" width="7" height="7" rx=".8" fill="${on ? P.a2 : P.track}" stroke="${on ? P.a : P.line}" stroke-width=".7"/><text x="${wx + 29.5}" y="${dy + 5.6}" fill="${on ? P.ink : P.muted}">${on ? icon : '?'}</text></g>`
+  }).join('')}</g>`)
+  s.push('</g>')
   s.push(D(100, 178, `YIELD ${got} / ${BADGES.length}`, 11, P.text, 'letter-spacing="1.2"'))
   const next = BADGES.find(b => b.id !== 'samurai' && !c.badges.includes(b.id))
   if (next) s.push(T(100, 196, fit(`Next die: ${next.name} · ${next.how}`, 11, W - 116), 11, P.sub))
