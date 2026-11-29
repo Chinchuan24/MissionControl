@@ -237,3 +237,78 @@ test('nvidia fights: every fight is 9-12 s and holds the director for its whole 
     expect(nvActOf(kind)?.ms).toBe(FIGHT_MS[kind])
   }
 })
+
+// ---------------------------------------------------------------- the set pieces and the roamers (nvidia-pieces.ts)
+import { NV_PIECES, NV_ROAMERS, PIECE_MS, ROAM, clueOn } from './nvidia-pieces'
+import { gateOk } from './nvidia-fights'
+
+test('nvidia pieces: every set piece and roamer draws small (under 12 k a surface), no dupes, a reduced-motion rule', () => {
+  for (const id of [...NV_PIECES, ...NV_ROAMERS]) {
+    const a = nvActOf(id)
+    expect(a, id).toBeTruthy()
+    const outs = [
+      a?.band?.({ W: 1247, H: 140, at: NOW + 1_000, start: NOW, m: 'keynote', surface: 'band', stage: ST[1250] as BandStage }) ?? '',
+      a?.band?.({ W: 898, H: 140, at: NOW + 1_000, start: NOW, m: 'rtx', surface: 'band', stage: ST[900] as BandStage }) ?? '',
+      a?.pane?.({ W: 480, H: 214, at: NOW + 1_000, start: NOW, m: 'keynote', surface: 'pane', card: 'task' }) ?? '',
+      a?.pane?.({ W: 480, H: 150, at: NOW + 1_000, start: NOW, m: 'rtx', surface: 'pane', card: 'factory' }) ?? '',
+    ]
+    expect(outs.some(s => s.length > 500), `${id} draws somewhere`).toBe(true)
+    for (const s of outs.filter(Boolean)) {
+      expect(chars(s), id).toBeLessThan(12_000)
+      const au = audit(`<svg xmlns="http://www.w3.org/2000/svg">${s}</svg>`)
+      expect(au.dupes, id).toEqual([])
+      expect(au.dupeIds, id).toEqual([])
+      expect(s).toContain('prefers-reduced-motion')
+    }
+    // nothing on the band at 750 and under (no lane)
+    expect(a?.band?.({ W: 749, H: 140, at: NOW + 1_000, start: NOW, m: 'keynote', surface: 'band', stage: ST[750] as BandStage }) ?? '').toBe('')
+  }
+  expect(Object.keys(PIECE_MS).length).toBe(8)
+  expect(Object.keys(ROAM).length).toBe(10)
+})
+
+test('nvidia pieces: the calendar ones keep to their days (GTC March, shield January, JENSANITY 20 May-10 Jun, CHIMAEK Fridays)', () => {
+  const at = (iso: string) => Date.parse(iso)
+  expect(gateOk('gtc', at('2027-03-10T12:00:00'))).toBe(true)
+  expect(gateOk('gtc', at('2027-04-10T12:00:00'))).toBe(false)
+  expect(gateOk('ces', at('2027-01-08T12:00:00'))).toBe(true)
+  expect(gateOk('ces', at('2027-02-08T12:00:00'))).toBe(false)
+  expect(gateOk('computex', at('2027-05-25T12:00:00'))).toBe(true)
+  expect(gateOk('computex', at('2027-06-09T12:00:00'))).toBe(true)
+  expect(gateOk('computex', at('2027-06-20T12:00:00'))).toBe(false)
+  expect(gateOk('chimaek', at('2026-11-27T19:00:00'))).toBe(true) // a Friday
+  expect(gateOk('chimaek', at('2026-11-28T19:00:00'))).toBe(false)
+  expect(gateOk('oven', at('2026-11-28T12:00:00'))).toBe(true)
+})
+
+test('nvidia pieces: each set piece at most once a day in its hours; roamers now and then, never during another act; the clues are rare', () => {
+  const week = 7 * 86_400_000
+  const plan = NV_DIR.plan(NOW, NOW + week, { working: false })
+  for (const id of NV_PIECES) {
+    const hits = plan.filter(s => s.id === id)
+    expect(hits.length, id).toBeLessThanOrEqual(7)
+  }
+  expect(plan.filter(s => s.id === 'oven').length).toBeGreaterThanOrEqual(5)
+  const roam = NV_DIR.plan(NOW, NOW + 8 * 3_600_000, { working: true }).filter(s => s.lane === 'roam')
+  expect(roam.length).toBeGreaterThan(20)
+  expect(roam.length).toBeLessThan(70)
+  const all = NV_DIR.plan(NOW, NOW + week, { working: true })
+  for (let i = 1; i < all.length; i++) expect((all[i] as { startAt: number }).startAt).toBeGreaterThanOrEqual((all[i - 1] as { endAt: number }).endAt)
+  let h20 = 0
+  for (let i = 0; i < 400; i++) if (clueOn('r-peek', NOW + i * 37_000)) h20++
+  expect(h20).toBeGreaterThan(40)
+  expect(h20).toBeLessThan(130)
+})
+
+test('nvidia pieces (engine): the set pieces and roamers replay by name on NVIDIA', { timeoutMs: 60_000 }, async ($, on) => {
+  const clock = base(on, { skin: 'nvidia' })
+  await $.session.start({ source: 'startup', cwd: '/repo', surface: 'desktop', isInteractive: true } as never)
+  await work($)
+  for (const name of ['opener', 'oven', 'inspection', 'night-market', 'chimaek', 'gtc', 'ces', 'computex', 'robot', 'peek', 'jacket', 'gamer', 'inspector', 'truck', 'spatula', 'coffee', 'rocket', 'wafer']) {
+    expect(String(((await $.command.run({ command: 'missioncontrol', args: `play ${name}` } as never)) as { text?: string }).text), name).toBe(`▶ ${name}`)
+    await clock.advance(13_000)
+  }
+  expect(String(((await $.command.run({ command: 'missioncontrol', args: 'play oven' } as never)) as { text?: string }).text)).toBe('▶ oven')
+  await clock.advance(1_000)
+  expect((await band($, 1250)).includes('data-nv="piece-oven"')).toBe(true)
+})

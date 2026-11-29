@@ -52,8 +52,9 @@ const ALIAS: Record<string, string> = { 'customs-b': 'customs' }
 export type Geo = { at: number; w: number; h: number; gy: number; sc: number; id: string; P: Pal; pane: boolean }
 export type Built = { layer: string; act: Act; fight?: Fight }
 
-const INK = '#050705'
-const WHITE = '#FFFFFF'
+export const INK = '#050705'
+export const WHITE = '#FFFFFF'
+export { look }
 /** Pads a sprite at the top to `h` rows, so a character's poses share one foot line. */
 export const padTo = (sp: Sprite, h: number): Sprite => (sp.rows.length >= h ? sp : { ...sp, rows: [...Array.from({ length: h - sp.rows.length }, () => '.'.repeat((sp.rows[0] ?? '').length)), ...sp.rows] })
 /** "The 2018 build": a pose quantised to four flat tones (greens kept as one flat green), no shading. */
@@ -74,29 +75,29 @@ const look = (P: Pal, sc: number): FightLook => ({ sc, ink: INK, star: { core: '
 // ---------------------------------------------------------------- shared pieces (all act-bound, all escaped)
 /** The acts' two faces as classes (a few chars a text instead of the whole font stack): DIN bold and the mono. */
 export const FACE_CSS = `.nvq{font-family:${DIN};font-weight:700}.nvm{font-family:${MONO};font-weight:700}`
-const txt = (x: number, y: number, s: string, size: number, fill: string, o: { anchor?: string; ls?: number; ink?: boolean; mono?: boolean } = {}): string =>
+export const txt = (x: number, y: number, s: string, size: number, fill: string, o: { anchor?: string; ls?: number; ink?: boolean; mono?: boolean } = {}): string =>
   `<text x="${r1(x)}" y="${r1(y)}"${o.anchor ? ` text-anchor="${o.anchor}"` : ''} class="${o.mono ? 'nvm' : 'nvq'}" font-size="${size}" fill="${fill}"${o.ls ? ` letter-spacing="${o.ls}"` : ''}${o.ink ? ` stroke="${INK}" stroke-width="${r1(size * 0.22)}" paint-order="stroke"` : ''}>${esc(s)}</text>`
-const textW = (s: string, size: number, ls = 0): number => s.length * (size * 0.6 + ls)
+export const textW = (s: string, size: number, ls = 0): number => s.length * (size * 0.6 + ls)
 /** The lane's ground: a scrim (the band dims inside the lane only), the stage floor (a lit trace on the ground line). */
-const stageOf = (act: Act, g: Geo, op?: number): string => {
+export const stageOf = (act: Act, g: Geo, op?: number): string => {
   act.extraCss.add(FACE_CSS)
   // a backlight rising from the floor, so the dark costumes read on the dark board
   const floor = `<defs><linearGradient id="${act.p}bl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${g.P.a}" stop-opacity=".2"/><stop offset=".7" stop-color="${g.P.a}" stop-opacity="0"/></linearGradient></defs><rect width="${g.w}" height="${r1(g.gy)}" fill="url(#${act.p}bl)"/><path d="M0 ${r1(g.gy + 0.5)}H${g.w}" stroke="${g.P.a}" stroke-width="1.5" opacity=".75"/>`
   return act.on(`<rect width="${g.w}" height="${g.h}" fill="${INK}"/>`, 0, act.T - 0.25, { fade: 0.25, op: op ?? (g.pane ? 0.93 : 0.8) }) + act.on(floor, 0.1, act.T - 0.3, { fade: 0.2 })
 }
 /** A slate: a black plate with a green top line and DIN caps, top left (`x`, `y`), from t0 to t1. */
-const slate = (act: Act, t0: number, t1: number, s: string, g: Geo, x = 6, y = 6): string => {
+export const slate = (act: Act, t0: number, t1: number, s: string, g: Geo, x = 6, y = 6): string => {
   const size = g.pane ? 11 : 9.5
   const w = textW(s, size, 0.8) + 12
   return act.win(t0, t1, `<rect x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(size + 7)}" fill="${INK}" stroke="${g.P.line}"/><rect x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="1.5" fill="${g.P.a}"/>${txt(x + 6, y + size + 2.5, s, size, WHITE, { ls: 0.8 })}`)
 }
 /** A caption centred on the lane, at `y` (default the top quarter), outlined. */
-const caption = (act: Act, t0: number, t1: number, s: string, g: Geo, o: { y?: number; size?: number; fill?: string } = {}): string => {
+export const caption = (act: Act, t0: number, t1: number, s: string, g: Geo, o: { y?: number; size?: number; fill?: string } = {}): string => {
   const size = o.size ?? (g.pane ? 15 : 12.5)
   return act.win(t0, t1, txt(g.w / 2, o.y ?? Math.max(size + 4, g.h * 0.22), s, size, o.fill ?? WHITE, { anchor: 'middle', ls: 0.6, ink: true }))
 }
 /** A short line beside a speaker's head (inside the lane: a bubble above a head would leave it), tail toward the speaker. */
-const line = (act: Act, t0: number, t1: number, s: string, x: number, y: number, g: Geo, dir: 1 | -1): string => {
+export const line = (act: Act, t0: number, t1: number, s: string, x: number, y: number, g: Geo, dir: 1 | -1): string => {
   const size = g.pane ? 12 : 10
   const w = textW(s, size, 0.4) + 12
   const x0 = dir > 0 ? x + 6 : x - 6 - w
@@ -104,26 +105,26 @@ const line = (act: Act, t0: number, t1: number, s: string, x: number, y: number,
   return act.win(t0, t1, `<rect x="${r1(x0)}" y="${r1(y - size)}" width="${r1(w)}" height="${r1(size + 6)}" rx="3" fill="${WHITE}" stroke="${INK}" stroke-width="1.2"/><path d="${tail}" fill="${WHITE}" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>${txt(x0 + 6, y + 1, s, size, INK, { ls: 0.4 })}`)
 }
 /** A subtitle centred low in the lane (a reel's words: real quotes only, verified, under 15 words). */
-const subtitle = (act: Act, t0: number, t1: number, s: string, g: Geo): string => act.win(t0, t1, txt(g.w / 2, g.h - (g.pane ? 14 : 11), s, g.pane ? 13 : 10.5, WHITE, { anchor: 'middle', ink: true }))
+export const subtitle = (act: Act, t0: number, t1: number, s: string, g: Geo): string => act.win(t0, t1, txt(g.w / 2, g.h - (g.pane ? 14 : 11), s, g.pane ? 13 : 10.5, WHITE, { anchor: 'middle', ink: true }))
 /** A small attribution line (real words only, verified, under 15 words), bottom right. */
-const credit = (act: Act, t0: number, t1: number, s: string, g: Geo): string => act.win(t0, t1, txt(g.w - 6, g.h - 3, s, g.pane ? 8 : 7, g.P.sub, { anchor: 'end', mono: true }))
+export const credit = (act: Act, t0: number, t1: number, s: string, g: Geo): string => act.win(t0, t1, txt(g.w - 6, g.h - 3, s, g.pane ? 8 : 7, g.P.sub, { anchor: 'end', mono: true }))
 /** A CUT-IN close-up: a letterbox across the lane with a strip pose (80 x 20) as large as it fits, from t0 to t1. */
-const cutIn = (act: Act, t0: number, t1: number, key: string, g: Geo, label: string, extra = ''): string => {
+export const cutIn = (act: Act, t0: number, t1: number, key: string, g: Geo, label: string, extra = ''): string => {
   const ksc = r1(Math.min((g.h * 0.74) / 20, (g.w * 0.92) / 80))
   const bh = r1((g.h - 20 * ksc) / 2)
   return act.win(t0, t1, `<rect width="${g.w}" height="${g.h}" fill="${INK}"/>${act.bank.use(key, g.w / 2, g.h / 2, 1, ksc)}${extra}<rect width="${g.w}" height="${bh}" fill="${INK}"/><rect y="${r1(g.h - bh)}" width="${g.w}" height="${bh}" fill="${INK}"/><rect y="${r1(bh - 2)}" width="${g.w}" height="2" fill="${g.P.a}"/><rect y="${r1(g.h - bh)}" width="${g.w}" height="2" fill="${g.P.a}"/>${txt(8, r1(g.h - bh + 11), label, 8, g.P.a2, { mono: true })}`)
 }
 /** A graphics card drawn in code (24 x 10 at 1x, centred): our own card, never a product's art. */
-const cardDef = (id: string, P: Pal): string =>
+export const cardDef = (id: string, P: Pal): string =>
   `<g id="${id}"><rect x="-12" y="-5" width="24" height="10" rx="1" fill="#16191A" stroke="${P.silver}" stroke-width=".6"/><rect x="-12" y="-5" width="24" height="1.6" fill="${P.a}"/><circle cx="-5.5" cy=".8" r="3.1" fill="#0B0E0A" stroke="${P.silver}" stroke-width=".6"/><circle cx="5.5" cy=".8" r="3.1" fill="#0B0E0A" stroke="${P.silver}" stroke-width=".6"/><path d="M-5.5 -1.5v4.6M-7.8 .8h4.6M5.5 -1.5v4.6M3.2 .8h4.6" stroke="${P.silver}" stroke-width=".5"/><rect x="-9" y="5" width="13" height="1.4" fill="${P.gold}"/></g>`
-const useAt = (id: string, x: number, y: number, s: number, extra = ''): string => `<use href="#${id}" transform="translate(${r1(x)} ${r1(y)}) scale(${r1(s * 100) / 100})"${extra ? ` ${extra}` : ''}/>`
+export const useAt = (id: string, x: number, y: number, s: number, extra = ''): string => `<use href="#${id}" transform="translate(${r1(x)} ${r1(y)}) scale(${r1(s * 100) / 100})"${extra ? ` ${extra}` : ''}/>`
 /** A stamp (outlined DIN caps in a frame), slammed at t, held to t1. */
-const stamp = (act: Act, t: number, t1: number, s: string, x: number, y: number, color: string, size: number, tilt = -7): string => {
+export const stamp = (act: Act, t: number, t1: number, s: string, x: number, y: number, color: string, size: number, tilt = -7): string => {
   const w = textW(s, size, 1) + 14
   return act.slam(`<g transform="rotate(${tilt} ${r1(x)} ${r1(y)})"><rect x="${r1(x - w / 2)}" y="${r1(y - size * 0.95)}" width="${r1(w)}" height="${r1(size * 1.5)}" fill="${INK}" fill-opacity=".75" stroke="${color}" stroke-width="2"/>${txt(x, y + size * 0.35, s, size, color, { anchor: 'middle', ls: 1 })}</g>`, t, t1)
 }
 /** A silicon wafer in code (a disc with a die grid and a notch, 40 px across at 1x): the shield. */
-const waferAt = (x: number, y: number, s: number, P: Pal): string => `<g transform="translate(${r1(x)} ${r1(y)}) scale(${r1(s * 100) / 100})"><circle r="20" fill="#2A3524" stroke="${P.silver}" stroke-width="1.2"/><circle r="17" fill="none" stroke="${P.a}" stroke-width="10" stroke-dasharray="2 3" opacity=".55"/><path d="M-14 -6h28M-15 0h30M-14 6h28M-6 -14v28M0 -15v30M6 -14v28" stroke="#11140F" stroke-width=".8"/><path d="M-8 -16a18 18 0 0 1 10 -3" stroke="#FFFFFF" stroke-width="1.6" fill="none" opacity=".7"/><rect x="-2" y="18" width="4" height="2" fill="#11140F"/></g>`
+export const waferAt = (x: number, y: number, s: number, P: Pal): string => `<g transform="translate(${r1(x)} ${r1(y)}) scale(${r1(s * 100) / 100})"><circle r="20" fill="#2A3524" stroke="${P.silver}" stroke-width="1.2"/><circle r="17" fill="none" stroke="${P.a}" stroke-width="10" stroke-dasharray="2 3" opacity=".55"/><path d="M-14 -6h28M-15 0h30M-14 6h28M-6 -14v28M0 -15v30M6 -14v28" stroke="#11140F" stroke-width=".8"/><path d="M-8 -16a18 18 0 0 1 10 -3" stroke="#FFFFFF" stroke-width="1.6" fill="none" opacity=".7"/><rect x="-2" y="18" width="4" height="2" fill="#11140F"/></g>`
 
 // ---------------------------------------------------------------- F1 · CUSTOMS CHASE (11 s)
 /**
@@ -518,26 +519,30 @@ export const bandLane = (H: number, stage: BandStage): { r: Rect; tall: boolean 
 }
 /** A fighter's drawn height (px) in a lane: what the tests hold to a minimum. */
 export const fighterPx = (lane: { r: Rect; tall: boolean }): number => r1(46 * laneSc(lane))
-const laneSc = (lane: { r: Rect; tall: boolean }): number => (lane.tall ? Math.min(1.8, (R3 - lane.r[1] - 4) / 50) : r1((lane.r[3] - 3) / 50))
+export const laneSc = (lane: { r: Rect; tall: boolean }): number => (lane.tall ? Math.min(1.8, (R3 - lane.r[1] - 4) / 50) : r1((lane.r[3] - 3) / 50))
 /** The band cut of fight `kind`, pinned to `start`: clipped to its lane minus every hole, or '' when the band has no lane. */
-export const fightBand = (kind: NvFightId, o: NvActArgs): string => {
+export const fightBand = (kind: NvFightId, o: NvActArgs): string => placeBand(kind, o, BUILD[kind])
+/** Any director act's band cut (a fight, a set piece, a roamer): built in the lane, clipped to it minus every hole. */
+export const placeBand = (kind: string, o: NvActArgs, build: (g: Geo) => Built): string => {
   if (!o.stage) return ''
   const lane = bandLane(o.H, o.stage)
   if (!lane) return ''
   const [x, y, w, h] = lane.r
   const sc = laneSc(lane)
   const gy = lane.tall ? R3 - y : h - 2
-  const a = BUILD[kind]({ at: o.start, w, h, gy, sc, id: `nv-${kind}-band-${w}x${h}`, P: pal(o.m), pane: false })
+  const a = build({ at: o.start, w, h, gy, sc, id: `nv-${kind}-band-${w}x${h}`, P: pal(o.m), pane: false })
   const id = `${a.act.p}rg`
   return `<!--dl--><defs>${keepClip(id, [x, y, w, h], allHoles(o.stage))}</defs><g clip-path="url(#${id})" pointer-events="none"><g transform="translate(${r1(x)} ${r1(y)})">${a.layer}</g></g><!--/dl-->`
 }
 /** The pane echo: the same fight pushed in on its card (the AI FACTORY floor or the KEYNOTE slide), the header kept clear. */
 export const paneRegion = (card: 'factory' | 'task', W: number, H: number): Rect => (card === 'task' ? [8, 34, W - 16, Math.max(100, Math.min(H - 58, 156))] : [8, 30, W - 16, Math.max(96, H - 34)])
-export const fightPane = (kind: NvFightId, o: NvActArgs): string => {
-  if (o.card !== FIGHT_CARD[kind] || !(o.W > 0) || !(o.H > 0)) return ''
-  const [x, y, w, h] = paneRegion(FIGHT_CARD[kind], o.W, o.H)
+export const fightPane = (kind: NvFightId, o: NvActArgs): string => placePane(kind, FIGHT_CARD[kind], o, BUILD[kind])
+/** Any director act's pane echo, pushed in on its card's region. */
+export const placePane = (kind: string, card: 'factory' | 'task', o: NvActArgs, build: (g: Geo) => Built, region?: (W: number, H: number) => Rect): string => {
+  if (o.card !== card || !(o.W > 0) || !(o.H > 0)) return ''
+  const [x, y, w, h] = (region ?? ((W: number, H: number) => paneRegion(card, W, H)))(o.W, o.H)
   const sc = r1(Math.max(1.4, Math.min(2.4, (h - 10) / 50)))
-  const a = BUILD[kind]({ at: o.start, w, h, gy: h - 5, sc, id: `nv-${kind}-pane-${w}x${h}`, P: pal(o.m), pane: true })
+  const a = build({ at: o.start, w, h, gy: h - 5, sc, id: `nv-${kind}-pane-${w}x${h}`, P: pal(o.m), pane: true })
   const id = `${a.act.p}rg`
   return `<defs><clipPath id="${id}"><rect x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" rx="3"/></clipPath></defs><g clip-path="url(#${id})" pointer-events="none"><g transform="translate(${r1(x)} ${r1(y)})">${a.layer}</g></g>`
 }
@@ -557,6 +562,8 @@ export const playNvSlot = (id: string, at: number): void => {
 /** Gates a scheduled bit by the calendar (a month's set piece, Fridays): drawn only when its day is right (set pieces add theirs). */
 const GATES = new Map<string, (startAt: number) => boolean>()
 export const gateNvBit = (id: string, ok: (startAt: number) => boolean): void => { GATES.set(id, ok) }
+/** Is bit `id` allowed on the day of `startAt` (true when it has no gate)? */
+export const gateOk = (id: string, startAt: number): boolean => GATES.get(id)?.(startAt) ?? true
 /** The director's act playing (or drawn ahead) at `at`: a fight, a set piece or a roamer. Working, it is drawn 20 s ahead at most
  *  (the busy band redraws often and is the full one); at rest up to 75 s ahead (an idle band redraws about once a minute). */
 export const nvSlotAct = (at: number, working = WORKING): { kind: string; start: number; act: NvAct } | undefined => {
