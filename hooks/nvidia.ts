@@ -142,9 +142,14 @@ export const name = (x: number, y: number, W: number, m: NvMode, usd: number, wo
     const pw = dinW(label, 9.5, 1.2) + 14
     const px0 = x + w + 10
     const live = m === 'keynote' && working
-    s += m === 'rtx'
-      ? `<rect x="${r1(px0)}" y="${y - 11}" width="${r1(pw)}" height="15" rx="2" fill="${P.ink}" stroke="${P.a}"/><rect x="${r1(px0 + 1)}" y="${y - 10}" width="${r1(pw - 2)}" height="1" fill="#FFFFFF" opacity=".8"/>${D(px0 + 7, y, label, 9.5, P.a2, 'letter-spacing="1.2"')}`
-      : `<rect x="${r1(px0)}" y="${y - 11}" width="${r1(pw)}" height="15" rx="2" fill="none" stroke="${live ? P.a : P.line}"/>${live ? `<text x="${r1(px0 + 7)}" y="${y}" font-family="${DIN}" font-size="9.5" font-weight="700" letter-spacing="1.2" fill="${P.sub}">${esc(label.replace('●', ''))}</text><circle class="nv-led" cx="${r1(px0 + 7 + dinW(label.slice(0, label.indexOf('●')), 9.5, 1.2) + 3)}" cy="${y - 3.5}" r="2.6" fill="${P.alert}"/>`.replace(`>${esc(label.replace('●', ''))}<`, `>${esc(label.replace('●', '  '))}<`) : D(px0 + 7, y, label, 9.5, P.muted, 'letter-spacing="1.2"')}`
+    if (m === 'rtx') s += `<rect x="${r1(px0)}" y="${y - 11}" width="${r1(pw)}" height="15" rx="2" fill="${P.ink}" stroke="${P.a}"/><rect x="${r1(px0 + 1)}" y="${y - 10}" width="${r1(pw - 2)}" height="1" fill="#FFFFFF" opacity=".8"/>${D(px0 + 7, y, label, 9.5, P.a2, 'letter-spacing="1.2"')}`
+    else if (live) {
+      // KEYNOTE ● LIVE: the words either side of a blinking red dot (the dot is drawn, not a glyph, so it never sits on a letter)
+      const [before, after] = label.split('●').map(t => t.trim()) as [string, string]
+      const bw = before ? dinW(`${before} `, 9.5, 1.2) : 0
+      const dw = dinW('●', 9.5, 1.2)
+      s += `<rect x="${r1(px0)}" y="${y - 11}" width="${r1(pw)}" height="15" rx="2" fill="none" stroke="${P.a}"/>${before ? D(px0 + 7, y, before, 9.5, P.sub, 'letter-spacing="1.2"') : ''}<circle class="nv-led" cx="${r1(px0 + 7 + bw + dw / 2 - 0.6)}" cy="${y - 3.5}" r="2.6" fill="${P.alert}"/>${D(px0 + 7 + bw + dw + dinW(' ', 9.5, 1.2), y, after, 9.5, P.sub, 'letter-spacing="1.2"')}`
+    } else s += `<rect x="${r1(px0)}" y="${y - 11}" width="${r1(pw)}" height="15" rx="2" fill="none" stroke="${P.line}"/>${D(px0 + 7, y, label, 9.5, P.muted, 'letter-spacing="1.2"')}`
     w += 10 + pw
   }
   const t = total(x + w + 12, y, usd, P)

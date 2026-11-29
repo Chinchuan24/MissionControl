@@ -184,7 +184,7 @@ export const routeSvg = (r: Route, m: NvMode): string => {
   const layers = single
     ? `<path class="nvRd" data-nvt="route" d="${d}" fill="none" stroke-width="1.6" stroke-dasharray="${L} ${L}"/>`
     : `<path class="nvRd" data-nvt="route" d="${d}" fill="none" stroke-width="${BUS_W}" stroke-linejoin="round" stroke-dasharray="${L} ${L}"/><path class="nvRe" d="${d}" fill="none" stroke="${P.tile}" stroke-width="3.6" stroke-linejoin="round" stroke-dasharray="${L} ${L}"/><path class="nvRd" d="${d}" fill="none" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="${L} ${L}"/>`
-  const glow = single ? '' : `<path class="nvRg" data-nvt="glow" d="${d}" fill="none" stroke="${hot}" stroke-width="${BUS_W + 1}" stroke-linejoin="round" opacity="0"/>`
+  const glow = single ? '' : `<path class="nvRg" data-nvt="glow" d="${d}" fill="none" stroke="${hot}" stroke-width="${BUS_W}" stroke-linejoin="round" opacity="0"/>`
   const head = `<path class="nvRh" d="${d}" fill="none" stroke="${P.hot}" stroke-width="${single ? 2 : 3}" stroke-dasharray="6 ${L + 6}" stroke-dashoffset="6"/>`
   return `<g class="nvR" data-nv="route" data-k="${r.kind}" style="animation-delay:calc(${pin(r.start)} + 0s);--L:${L}px;--h0:6px;--h1:${6 - L}px;--h:${hot};--c:${P.copper};--w:${P.hot}" pointer-events="none" data-w="${wOuter}">${glow}${layers}${head}${pad(x0, y0)}${pad(x1, y1)}</g>`
 }

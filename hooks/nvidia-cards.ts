@@ -204,7 +204,7 @@ export const keynoteCard = (W: number, task: string, working: boolean, done: num
   s.push(px(SP.NV_JENSEN_IDLE, jx, fy - spH(SP.NV_JENSEN_IDLE) + 1, 1))
   if (working) s.push(`<g class="nvst" style="animation-delay:-${(unit('nvst') * 30).toFixed(1)}s"><rect x="${jx - 2}" y="${fy - 47}" width="20" height="48" fill="${P.tile}"/>${px(SP.NV_JENSEN_PRESENT, jx - 1, fy - spH(SP.NV_JENSEN_PRESENT) + 1, 1)}</g>`)
   const ax0 = 60
-  s.push(`<defs><pattern id="nvau" x="${ax0}" y="${fy - 12}" width="16" height="12" patternUnits="userSpaceOnUse"><path d="M2 12a6 6 0 0 1 12 0z" fill="#161A16"/><circle cx="8" cy="4" r="3.4" fill="#161A16"/></pattern></defs><rect x="${ax0}" y="${fy - 12}" width="${Math.max(0, Math.floor((W - 16 - ax0) / 16) * 16)}" height="12" fill="url(#nvau)"/>`)
+  s.push(`<defs><pattern id="nvau" x="${ax0}" y="${fy - 12}" width="16" height="12" patternUnits="userSpaceOnUse"><path d="M2 12a6 6 0 0 1 12 0z" fill="#2C3828"/><circle cx="8" cy="4" r="3.4" fill="#2C3828"/></pattern></defs><rect x="${ax0}" y="${fy - 12}" width="${Math.max(0, Math.floor((W - 16 - ax0) / 16) * 16)}" height="12" fill="url(#nvau)"/>`)
   if (working) for (let i = 0; i < 3; i++) s.push(`<rect class="nvph" style="animation-delay:-${(i * 0.7).toFixed(1)}s" x="${ax0 + 5 + Math.floor(unit(`nvph${i}`) * Math.max(1, (W - 16 - ax0) / 16 - 1)) * 16}" y="${fy - 9}" width="3" height="4" fill="${P.ray}"/>`)
   if (m === 'rtx') s.push(`<g opacity=".15" transform="translate(0 ${2 * (sy + SLIDE_H) + 2}) scale(1 -1)"><rect x="${sx}" y="${sy + SLIDE_H - 20}" width="${sw}" height="20" fill="#FFFFFF" opacity=".25"/></g>`)
   // the lower third: LIVE ● KEYNOTE, then the joke crawl (working only; still at rest)

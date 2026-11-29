@@ -32,6 +32,8 @@ const SKINS: [string, Store, ThemeKey | null][] = [
   ['the-boys OFF BOOK', { skin: 'the-boys', boysMode: 'book' }, 'boys2'],
   ['solidgold', { skin: 'solidgold' }, 'solidgold'],
   ['noir', { skin: 'noir' }, 'boysnoir'],
+  ['nvidia KEYNOTE', { skin: 'nvidia' }, 'nvidia'],
+  ['nvidia RTX ON', { skin: 'nvidia', nvMode: 'rtx' }, 'nvidia2'],
   ['cyberpunk-2077', { skin: 'cyberpunk-2077' }, null],
   ['arasaka', { skin: 'arasaka' }, null],
   ['lucy-edgerunners', { skin: 'lucy-edgerunners' }, null],

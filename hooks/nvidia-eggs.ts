@@ -12,7 +12,7 @@ import type { Sprite } from './cast'
 import type { BandStage } from './stage/keep'
 import { registerPlay } from './stage/replay'
 import { NV_JENSEN_BUST_GLINT, NV_JENSEN_BUST_GRIN, NV_JENSEN_BUST_THUMBS } from './nvidia-sprites'
-import { askNvMode, listenNv, nvFeed, nvTyped, nvTypedRaw, setNvTyped } from './nvidia-show'
+import { askNvMode, listenNv, nvFeed, nvFx, nvTyped, nvTypedRaw, setNvTyped } from './nvidia-show'
 import type { NvFx, NvModeName } from './nvidia-show'
 
 export const NV_SKIN_IDS = ['nvidia'] as const
@@ -137,9 +137,9 @@ const LOOK_PLAYS: [string, string, (at: number) => void | string][] = [
   ['rtx-on', 'RTX ON: the comparison slider', () => { askNvMode('rtx') }],
   ['rtx-off', 'RTX OFF: back to the keynote', () => { askNvMode('keynote') }],
   ['shipped', 'the job-done cheer (SHIPPED.)', at => setNvTyped('shipped', at)],
-  ['route', 'a route across the board', at => setNvTyped('route', at)],
-  ['hot', 'RUNNING HOT (85%)', at => setNvTyped('hot', at)],
-  ['throttle', 'THROTTLING (95%)', at => setNvTyped('throttle', at)],
+  ['route', 'a route across the board', at => { nvFx('route', at) }],
+  ['hot', 'RUNNING HOT (85%)', at => { setNvTyped('hot', at); nvFx('hot', at) }],
+  ['throttle', 'THROTTLING (95%)', at => { setNvTyped('throttle', at); nvFx('throttle', at) }],
   ['turn', 'the graphics card turns on YOUR SILICON', at => setNvTyped('turn', at)],
   ['post', 'the POST boot strip', at => setNvTyped('post', at)],
 ]

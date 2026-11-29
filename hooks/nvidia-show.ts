@@ -101,8 +101,10 @@ export const nvHeld = (at: number): { startAt: number; endAt: number; id?: strin
 /** What the director plays at `at` (drawn up to `ahead` ms early), or undefined. */
 export const nvSlot = (at: number, working: boolean, ahead = 75_000) => NV_DIR.at(at, { working, held: nvHeld(at) }, ahead)
 /** Does a fight or a big act own the band anywhere in [t0, t1)? The routes and packets hush then (frees ~8 k for the act). */
+/** The look's own short beats: they never hush the routes (a replayed route, the 85/95 plates, the card turn, the boot strip). */
+const LIGHT = new Set(['route', 'hot', 'throttle', 'turn', 'post'])
 export const nvBusy = (t0: number, t1: number, working: boolean): boolean => {
-  if (TYPED && TYPED.at < t1 && TYPED.at + 6_000 > t0) return true
+  if (TYPED && !LIGHT.has(TYPED.kind) && TYPED.at < t1 && TYPED.at + 6_000 > t0) return true
   if (swapLive(MODE.since, t0) || swapLive(MODE.since, t1)) return true
   const s = NV_DIR.at(t0, { working, held: [] }, Math.max(0, t1 - t0))
   return Boolean(s && s.startAt < t1 && s.endAt > t0)
