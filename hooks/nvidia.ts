@@ -12,7 +12,8 @@ import * as SP from './nvidia-sprites'
 import { nvFeed } from './nvidia-show'
 
 export { esc, r1, sansW, unit, hash }
-export type NvMode = 'keynote' | 'rtx'
+/** The look's two modes, and (phase 2B) the three hidden skins' own looks (nvidia-hidden.ts): each paints with its own tokens. */
+export type NvMode = 'keynote' | 'rtx' | 'booth' | 'kitchen' | 'compliant'
 
 // ---------------------------------------------------------------- tokens (nvidia-look.md §2; WCAG AA checked in nvidia.test.ts)
 export const KEYNOTE = {
@@ -29,8 +30,31 @@ export const RTX = {
   copper: '#2C4A1E', via: '#4C7334', ray: '#8AEEFF', hot: '#F4FFE8', gold: '#E6B44A', goldShade: '#9A7428', silver: '#B4BEC3', silk: '#7A946C',
   ink: '#050705',
 }
+// phase 2B (hidden skins, nvidia-EGGS.md §7): THE BOOTH, 1993 (a warm diner booth: vinyl red, mustard, coffee and cream),
+// KITCHEN KEYNOTE (oven glow, copper pots, herb green on a warm dark counter), COMPLIANT EDITION (cut down: sage and greys).
+export const BOOTH = {
+  bg: '#140B07', tile: '#1E120C', tile2: '#2A1910', track: '#3A2416', line: '#5A3A22', grid: '#1A0F09',
+  a: '#E8503F', a2: '#F7C548', done: '#7FD6B0', warn: '#FFB04A', alert: '#FF7A66',
+  text: '#FFF2DC', sub: '#E2C9A6', muted: '#B39878',
+  copper: '#4A2E1A', via: '#6E4526', ray: '#FFE7B0', hot: '#FFF6E0', gold: '#E8B04A', goldShade: '#8A6326', silver: '#C8B9A3', silk: '#9A7B58',
+  ink: '#140B07',
+}
+export const KITCHEN = {
+  bg: '#100D0A', tile: '#191410', tile2: '#221B15', track: '#2E251C', line: '#4A3B2C', grid: '#15110D',
+  a: '#F08A3C', a2: '#FFC27A', done: '#8EDB7A', warn: '#FFD04A', alert: '#FF6A55',
+  text: '#FFF5EA', sub: '#E3D2C0', muted: '#B09C88',
+  copper: '#3E2E20', via: '#6A4C32', ray: '#FFD9A0', hot: '#FFF0DC', gold: '#E3A84A', goldShade: '#8C6424', silver: '#C9BFB5', silk: '#9C8670',
+  ink: '#100D0A',
+}
+export const COMPLIANT = {
+  bg: '#0A0B0A', tile: '#111311', tile2: '#171A17', track: '#222622', line: '#343A34', grid: '#0E100E',
+  a: '#8FA77A', a2: '#C2D1B4', done: '#9FC7BE', warn: '#D9B865', alert: '#E07A6E',
+  text: '#E8ECE6', sub: '#B4BCB0', muted: '#8F988B',
+  copper: '#252B24', via: '#3A4239', ray: '#B9C8CC', hot: '#E8ECE6', gold: '#B8A06A', goldShade: '#6E6244', silver: '#9AA09A', silk: '#6E776A',
+  ink: '#0A0B0A',
+}
 export type Pal = typeof KEYNOTE
-export const pal = (m: NvMode): Pal => (m === 'rtx' ? RTX : KEYNOTE)
+export const pal = (m: NvMode): Pal => (m === 'rtx' ? RTX : m === 'booth' ? BOOTH : m === 'kitchen' ? KITCHEN : m === 'compliant' ? COMPLIANT : KEYNOTE)
 export const BOSS = ['#76B900', '#B4F03C', '#F1F5EC', '#7FE7FF', '#76B900']
 export const ROLES = ['#B4F03C', '#7FE7FF', '#FFB627', '#C9A7FF', '#F1F5EC', '#4FE3C5', '#FF9A8A', '#E6C76A']
 /** The disclaimer, word for word, wherever the skin explains itself (skins/README.md, the boot strip's hover, the cred card). */
@@ -121,7 +145,8 @@ export const rail = (x1: number, y1: number, x2: number, y2: number, m: NvMode):
 
 // ---------------------------------------------------------------- the header
 /** The live mode patch: KEYNOTE ● LIVE (the dot blinks while working) / KEYNOTE · STANDBY, or RTX ON in lime with a top highlight. */
-const patchText = (m: NvMode, working: boolean, short: boolean): string => (m === 'rtx' ? 'RTX ON' : short ? (working ? '● LIVE' : 'STANDBY') : working ? 'KEYNOTE ● LIVE' : 'KEYNOTE · STANDBY')
+const HIDDEN_PATCH: Partial<Record<NvMode, [string, string]>> = { booth: ['THE BOOTH · 1993', 'BOOTH'], kitchen: ['KITCHEN KEYNOTE', 'KITCHEN'], compliant: ['COMPLIANT EDITION', 'COMPLIANT'] }
+const patchText = (m: NvMode, working: boolean, short: boolean): string => (m === 'rtx' ? 'RTX ON' : HIDDEN_PATCH[m] ? (HIDDEN_PATCH[m] as [string, string])[short ? 1 : 0] : short ? (working ? '● LIVE' : 'STANDBY') : working ? 'KEYNOTE ● LIVE' : 'KEYNOTE · STANDBY')
 export const total = (x: number, y: number, usd: number, P: Pal): { svg: string; w: number } => {
   const v = `$${(Number.isFinite(usd) && usd > 0 ? usd : 0).toFixed(2)}`
   const w = sansW('Total ', 11.5) + sansW(v, 11.5, 0, true) + 2
@@ -392,7 +417,7 @@ export const foot = (W: number, H: number, m: NvMode, ctx: { isWorking?: boolean
 
 // ---------------------------------------------------------------- the boot strip and the voice
 export const BOOT: [string, string] = ['POST · detecting cores…', 'READY · every core green.']
-export const GREETINGS: Record<NvMode, string> = { keynote: 'Welcome to the keynote. Every core is ready.', rtx: 'RTX ON. Everything is shinier now.' }
+export const GREETINGS: Record<NvMode, string> = { keynote: 'Welcome to the keynote. Every core is ready.', rtx: 'RTX ON. Everything is shinier now.', booth: 'Table for one. Where it started, 1993.', kitchen: 'Welcome to the kitchen. The oven is preheating.', compliant: 'FILED.' }
 export const WORDS = ['Lighting up cores', 'Compiling kernels', 'Warming the tensor cores', 'Routing traces', 'Taping out', 'Polishing the leather', 'Rehearsing the keynote', 'Scaling the cluster', 'Buying more GPUs', 'Saving by buying more', 'Doubling the cores', 'Overclocking', 'Ray tracing the answer', 'Racking servers', 'Cooling the datacenter', 'Fabbing the wafer', 'Binning the dies', 'Shipping to the AI factory', 'Benchmarking', 'Spinning up the fans']
 export const TOOLS: Record<string, string> = { Read: 'Fetch', Grep: 'Scan', Glob: 'Enumerate', LS: 'Enumerate', Edit: 'Patch', MultiEdit: 'Patch', NotebookEdit: 'Patch', Write: 'Flash', Bash: 'Launch kernel', PowerShell: 'Launch kernel', Agent: 'Add a GPU', WebFetch: 'Pull over PCIe', WebSearch: 'Query the cloud', ToolSearch: 'Load drivers' }
 /** The architecture codenames as level ranks (our parody of the roadmap slide), each `<NAME>-class`. */

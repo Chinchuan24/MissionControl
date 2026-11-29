@@ -4051,6 +4051,10 @@ export const CASTS: Record<string, Cast> = {
   // NVIDIA (unofficial fan parody): the keynote presenter fronts the band; the crew are GPU-bots, one body in SKU trims by role.
   nvidia: NV_CAST('NVIDIA'),
   nvidia2: NV_CAST('NVIDIA (RTX ON)'),
+  // phase 2B: its hidden skins share the presenter and the GPU-bots.
+  nvbooth: NV_CAST('THE BOOTH, 1993'),
+  nvkitchen: NV_CAST('KITCHEN KEYNOTE'),
+  nvcompliant: NV_CAST('COMPLIANT EDITION'),
   // Edgerunners 2 (fan homage): D leads, Roman, Talia, Weak and Jessie work, the Kings and the teal-jacket runners back them.
   edgerunners2: {
     name: 'Edgerunners 2',
