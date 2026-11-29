@@ -266,6 +266,7 @@ Most skins have one. They start by themselves, while a job runs and a little les
 | 🌙 Lucy · Edgerunners | Lucy's ICE duel; the dive into the Net | `ice-duel`, `dive`, `to-the-moon` |
 | 🔴 Arasaka | The boardroom stand-off; the hanko seal | `boardroom`, `hanko` |
 | ✂️ Edgerunners 2 | D vs a cyberpsycho, cut like a film | `cyberpsycho`, `slate`, `cut` |
+| 🟩 NVIDIA (unofficial parody) | CUSTOMS CHASE (the trench coat is three GPUs); RTX DUEL; THE HIGHLIGHT REEL (an unofficial fan reel); ALLOCATION AUCTION; THE SLOP SHIELD | `customs`, `rtx-duel`, `highlight-reel`, `auction`, `slop-shield` (set pieces and about 80 eggs: `/missioncontrol play`) |
 | ⚪ default · 📐 Caliper | No fight, on purpose. Quiet state motion only | `cards`, `shake` (default) · `zero`, `settle` (Caliper) |
 
 The hidden skins have their own (see the spoilers under [Easter eggs](#-easter-eggs)).

@@ -12,7 +12,8 @@ import { NV_HIDDEN, NV_TURN_MS, nvHiddenAsk, resetNvTurn, setNvTurn, turnLayer }
 import { capOverlay } from './nvidia-hidden'
 import { bandGloss, paneGloss, rtxLayer } from './nvidia-rtx'
 import { RULE_Y, paneRoute, paneRouteLayer } from './nvidia-panetrace'
-import { nvFx, resetNv } from './nvidia-show'
+import { nvFx, resetNv, setNvFeed } from './nvidia-show'
+import { keynoteCard } from './nvidia-cards'
 import { THEMES } from './themes'
 import { CASTS } from './cast'
 import { groupOf } from './skinslook'
@@ -327,4 +328,10 @@ test('nvidia hidden (engine): one job of 10+ min on NVIDIA finds KITCHEN KEYNOTE
   // the skin stays NVIDIA (it never switches by itself), and the find is once
   expect(await bandSvg($)).not.toContain('data-nv="decor"')
   expect(await job(12), 'found already').toEqual([])
+})
+
+test('nvidia hidden: COMPLIANT EDITION, the quiet one, keeps its KEYNOTE crawl still; the look\'s own crawl moves', () => {
+  setNvFeed({ at: NOW, ctxPct: 40, totalUsd: 1.23, inFlight: 2 })
+  expect(keynoteCard(480, 'Ship it', true, 2, 5, [], 'compliant')).not.toContain('class="nvcr"')
+  expect(keynoteCard(480, 'Ship it', true, 2, 5, [], 'keynote')).toContain('class="nvcr"')
 })

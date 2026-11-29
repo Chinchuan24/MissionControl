@@ -50,9 +50,9 @@ The built-in skins move. Fights, stand-offs and turning heads and props are writ
 | Lucy · Edgerunners | the ICE duel | `ice-duel` |
 | Arasaka | the boardroom stand-off | `boardroom` |
 | Edgerunners 2 | D vs a cyberpsycho | `cyberpsycho` |
-| NVIDIA (parody) | none yet; its looks replay: the mode swap, the cheer, a route | `rtx-on`, `rtx-off`, `shipped`, `route`, `hot`, `throttle`, `turn`, `post` |
+| NVIDIA (parody) | CUSTOMS CHASE (a faceless trench coat that turns out to be three GPUs); RTX DUEL (the presenter vs his flat 2018 self); THE HIGHLIGHT REEL (an unofficial fan reel of dated public moments); ALLOCATION AUCTION; THE SLOP SHIELD. Its looks replay too | `customs`, `rtx-duel`, `highlight-reel`, `auction`, `slop-shield`; `rtx-on`, `rtx-off`, `shipped`, `route`, `hot`, `throttle`, `turn`, `post` |
 
-Limits: on a narrow band some fights are smaller or do not play on the band. The Cyberpunk skins' band fights do not play at 450 px wide, and Edgerunners 2's do not at 600 px either; the pane version still plays.
+Limits: on a narrow band some fights are smaller or do not play on the band. The Cyberpunk skins' band fights do not play at 450 px wide, and Edgerunners 2's and NVIDIA's do not at 600 px either; the pane version still plays.
 
 ## Easter eggs
 
