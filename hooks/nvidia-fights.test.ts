@@ -2,7 +2,7 @@
 // - pure: budgets with the real band's stages at the five band-fit widths and on the pane cards, no duplicate attributes or ids,
 //   a reduced-motion still, a lane clear of every hole, fighters drawn large enough, the fight lane's cadence at each level;
 // - engine: each fight replays by name on NVIDIA only, draws through a keep-out clip that covers no readout and never the task title
-//   (none at 750 and under: the pane echo plays), its pane echo fills its card; the director draws a fight when its slot comes and
+//   (none at 600 and under: the pane echo plays), its pane echo fills its card; the director draws a fight when its slot comes and
 //   none at `off`.
 import type { On } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
@@ -32,24 +32,26 @@ const NOW = Date.parse('2026-10-20T10:00:00Z')
 const BAND_CAP = 31_000
 const PANE_CAP = 34_500
 
-test('nvidia fights: a lane at 1250 (tall, fighters on R3 at 1.8x) and 900 (short), none at 750 and under; clear of every hole', () => {
+test('nvidia fights: a lane at 1250 (tall), 900 (low, fighters on R3) and 750 (short), none at 600 and under; clear of every hole', () => {
   for (const W of WIDTHS) {
     const s = ST[W] as BandStage
     const l = bandLane(140, s)
-    if (W <= 750) { expect(l, `${W}: no lane`).toBeUndefined(); continue }
+    if (W <= 600) { expect(l, `${W}: no lane`).toBeUndefined(); continue }
     expect(l, `${W}: a lane`).toBeTruthy()
     const lane = l as { r: Rect; tall: boolean }
-    expect(lane.tall).toBe(W === 1250)
+    // fighters stand on R3 in the tall lane (1250) and in the low one under the title row (900); 750 draws them to its 45 px
+    expect(lane.tall).toBe(W >= 900)
+    if (W === 900) expect(lane.r[1], '900: the low lane starts under the title row').toBeGreaterThanOrEqual(63)
     for (const h of allHoles(s)) expect(meets(lane.r, h), `${W}: lane ${lane.r} meets hole ${h}`).toBe(false)
     expect(lane.r[1]).toBeGreaterThanOrEqual(33)
-    expect(fighterPx(lane), `${W}: fighters drawn large`).toBeGreaterThanOrEqual(W === 1250 ? 80 : 36)
+    expect(fighterPx(lane), `${W}: fighters drawn large`).toBeGreaterThanOrEqual(W === 1250 ? 80 : W === 900 ? 52 : 36)
   }
 })
 
-test('nvidia fights: every band cut under 31 k at 900 and 1250 (both modes), every pane echo under 34.5 k; no dupes; a still', () => {
+test('nvidia fights: every band cut under 31 k at 750, 900 and 1250 (both modes), every pane echo under 34.5 k; no dupes; a still', () => {
   for (const kind of NV_FIGHTS) {
     for (const m of ['keynote', 'rtx'] as const) {
-      for (const W of [900, 1250]) {
+      for (const W of [750, 900, 1250]) {
         const svg = fightBand(kind, { W: BW[W] as number, H: 140, at: NOW + 3_000, start: NOW, m, surface: 'band', stage: ST[W] as BandStage })
         expect(svg.length, `${kind} ${W} drawn`).toBeGreaterThan(1000)
         const a = audit(`<svg xmlns="http://www.w3.org/2000/svg">${svg}</svg>`)
@@ -189,7 +191,9 @@ for (const [mode, store, tokens] of [['KEYNOTE 12%', { skin: 'nvidia' }, 120_000
         for (const W of WIDTHS) {
           const b = await band($, W)
           const cut = /<!--dl--><defs><clipPath id="[\w-]+"><path clip-rule="evenodd" d="([^"]+)"/.exec(b)
-          if (W <= 750) { expect(b.includes(`data-nv="fight-${kind}"`), `${kind} ${W}: no band cut`).toBe(false); continue }
+          // none at 600 and under; at 750 only when the band leaves a short lane (a crew that fills the step row leaves none)
+          const drawn = b.includes(`data-nv="fight-${kind}"`)
+          if (W <= 600 || (W === 750 && !drawn)) { expect(drawn, `${kind} ${W}: no band cut`).toBe(false); continue }
           expect(cut, `${kind} ${W}: drawn through a keep-out clip`).not.toBeNull()
           const d = (cut as RegExpExecArray)[1] as string
           const boxes = readouts((calm[W] as string).replace(/<!--dl-->[\s\S]*?<!--\/dl-->/g, ''))
@@ -260,8 +264,8 @@ test('nvidia pieces: every set piece and roamer draws small (under 12 k a surfac
       expect(au.dupeIds, id).toEqual([])
       expect(s).toContain('prefers-reduced-motion')
     }
-    // nothing on the band at 750 and under (no lane)
-    expect(a?.band?.({ W: 749, H: 140, at: NOW + 1_000, start: NOW, m: 'keynote', surface: 'band', stage: ST[750] as BandStage }) ?? '').toBe('')
+    // nothing on the band at 600 and under (no lane)
+    expect(a?.band?.({ W: 601, H: 140, at: NOW + 1_000, start: NOW, m: 'keynote', surface: 'band', stage: ST[600] as BandStage }) ?? '').toBe('')
   }
   expect(Object.keys(PIECE_MS).length).toBe(8)
   expect(Object.keys(ROAM).length).toBe(10)

@@ -3,8 +3,9 @@
 // and replayable by name (`customs`, `rtx-duel`, `highlight-reel`, `auction`, `slop-shield`).
 //
 //   band  a full-height LANE right of the task title and the Tasks chip (stage/keep.ts `laneIn` over every hole), the fighters
-//         standing on R3 at 1.8x (about 83 px) on a wide band; on a 900 px band a short lane above the step row (drawn to its
-//         height); narrower, no band cut (the pane's echo plays). Clipped to the lane minus every hole: never over a number,
+//         standing on R3 at 1.8x (about 83 px) on a wide band; on a 900 px band a LOW lane under the title row, the fighters still
+//         on R3 (about 55 px); at 750 a short lane above the tip line (drawn to its 45 px); narrower, no band cut (the pane's echo
+//         plays). Clipped to the lane minus every hole: never over a number,
 //         label or chip. Wrapped in `<!--dl-->` so the skin-switch wipe never stacks on a fight.
 //   pane  the same fight pushed in on one card: CUSTOMS and the AUCTION on the AI FACTORY floor, the rest on the KEYNOTE slide;
 //         the card's header and its numbers stay clear.
@@ -257,7 +258,7 @@ export const reelAct = (g: Geo): Built => {
   body += `<defs><g id="${rack}"><rect x="-12" y="-48" width="24" height="48" fill="#11140F" stroke="${P.silver}" stroke-width=".8"/><path d="M-9 -42h18M-9 -34h18M-9 -26h18M-9 -18h18M-9 -10h18" stroke="${P.line}" stroke-width="5"/><path d="M6 -42h2M6 -34h2M6 -26h2M6 -18h2M6 -10h2" stroke="${P.a}" stroke-width="2"/></g></defs>`
   for (let i = 0; i < 5; i++) body += act.win(4.4 + i * 0.22, 6.6, useAt(rack, w * (0.56 + i * 0.09), gy, rsc))
   for (const [i, d] of [1, 4, 9, 13, 16, 19].entries()) body += act.win(4.4 + i * 0.2, i === 5 ? 6.6 : 4.6 + i * 0.2, txt(w - 8, 24, `DAY ${d}`, g.pane ? 14 : 11, P.a2, { anchor: 'end', ls: 1 }))
-  over += subtitle(act, 5.8, 6.6, '"Superhuman." — J. Huang, Sep 2024', g)
+  over += subtitle(act, 5.8, 6.6, '"Superhuman." — J. Huang, 2024', g)
   // OCT 2025 · STARBASE: a tiny box handed over beside a big rocket (clipped to the lane)
   over += wipe.bar(act, 6.6, 6.9, { dir: 'r', color: P.a })
   over += slate(act, 6.9, 8.6, 'OCT 2025 · STARBASE', g, 6, 10)
@@ -477,7 +478,7 @@ export const slopAct = (g: Geo): Built => {
     const x1 = lands[i] as number
     return [[0, x0, by], [t0, x0, by], [t0 + (t1 - t0) * 0.33, x0 + (x1 - x0) * 0.4, by - 16 * s], [t0 + (t1 - t0) * 0.66, x0 + (x1 - x0) * 0.75, by], [t1, x1, by - 6 * s], [t1 + 0.12, x1, by]]
   }
-  body += act.on(act.mv(useAt(blobDef, 0, 0, bs[0] as number), [...bounce(0, 0.1, 1.0), [1.3, lands[0] as number, g.gy - 8 * (bs[0] as number)], [1.6, wx + 10 * sc, wy]].map(([t, x, yy]) => [t, x, yy])), 0, 1.62)
+  body += act.on(act.mv(useAt(blobDef, 0, 0, bs[0] as number), [...bounce(0, 0.1, 1.0), [1.3, lands[0] as number, g.gy - 8 * (bs[0] as number)], [1.6, wx + 10 * sc, wy]] as [number, number, number][]), 0, 1.62)
   body += fx.debris(act, 1.62, wx + 10 * sc, wy, { seed: 'slop1', colors: [P.silver, '#C77DFF'] })
   for (const i of [1, 2]) body += act.on(act.mv(useAt(blobDef, 0, 0, bs[i] as number), bounce(i, 0.2 + i * 0.1, 1.1 + i * 0.1)), 0, 2.78)
   body += act.win(2.6, 2.8, `<path d="M${r1(wx + 4 * sc)} ${r1(wy)}L${r1(lands[1] as number)} ${r1(g.gy - 10 * sc)}M${r1(wx + 4 * sc)} ${r1(wy)}L${r1(lands[2] as number)} ${r1(g.gy - 10 * sc)}" stroke="${P.ray}" stroke-width="${r1(1.4 * sc)}"/>`)
@@ -504,19 +505,27 @@ export const slopAct = (g: Geo): Built => {
 export const BUILD: Record<NvFightId, (g: Geo) => Built> = { customs: customsAct, 'highlight-reel': reelAct, 'rtx-duel': duelAct, auction: auctionAct, 'slop-shield': slopAct }
 
 // ---------------------------------------------------------------- placing a fight
-/** The tall lane's narrowest and widest; the short lane's height and narrowest. */
+/** The tall lane's narrowest and widest; the low lane's top and narrowest; the short lane's height and narrowest. */
 export const LANE_MIN = 380
 export const LANE_MAX = 560
+export const LOW_TOP = 63
+export const LOW_MIN = 300
 export const SHORT_H = 45
 export const SHORT_MIN = 240
-/** The band's lane for a fight: tall (the title row to the floor, fighters on R3 at 1.8x) right of the title and the Tasks chip on a
- *  wide band; short (above the step row's crew, drawn to its height) at 900; none narrower. */
+/** The low short lane (750): under the title row and above the tip line, right of the step count, drawn to its 45 px. */
+export const LOW_SHORT_MIN = 200
+/** The band's lane for a fight, as wave 4's fights pick theirs (the wide window, `BandStage.wide`, to each row's first readout):
+ *  - TALL (1250): the title row to the floor, right of the title and the Tasks chip; fighters on R3 at up to 1.8x (about 83 px);
+ *  - LOW (900): under the title row (y 63) to the floor, right of the step count and left of the step row's crew and the totals;
+ *    the fighters still stand on R3, about 55 px (the short lane above it drew them at 37);
+ *  - SHORT: the title row right of the Tasks chip, drawn to its 45 px, when neither fits; none narrower (the pane echo plays).
+ *  Every lane is clipped to itself minus every hole (numbers, labels, chips, the title): `placeBand`. */
 export const bandLane = (H: number, stage: BandStage): { r: Rect; tall: boolean } | undefined => {
   const holes = allHoles(stage)
   const x2 = Math.max(0, (stage.wide?.x2 ?? stage.x1) - 8)
-  const tall = laneIn([8, 34, x2, H - 37], holes, LANE_MIN)
+  const tall = laneIn([8, 34, x2, H - 37], holes, LANE_MIN) ?? laneIn([8, LOW_TOP, x2, H - 3 - LOW_TOP], holes, LOW_MIN)
   if (tall) return { r: [tall[0], tall[1], Math.min(LANE_MAX, tall[2]), tall[3]], tall: true }
-  const short = laneIn([8, 34, x2, SHORT_H], holes, SHORT_MIN)
+  const short = laneIn([8, 34, x2, SHORT_H], holes, SHORT_MIN) ?? laneIn([8, LOW_TOP, x2, SHORT_H], holes, LOW_SHORT_MIN)
   return short ? { r: [short[0], short[1], Math.min(LANE_MAX, short[2]), short[3]], tall: false } : undefined
 }
 /** A fighter's drawn height (px) in a lane: what the tests hold to a minimum. */

@@ -213,7 +213,7 @@ export const EGG_ROWS: EggRow[] = [
       return k.show(bucket + mugs, 0.1, 2.9, { still: true }) + k.act.cue('pop', 0.9, `<text x="${x + 38}" y="${k.L.gy - 18}" font-size="9" font-weight="700" fill="#F1F5EC">*clink*</text>`, { d: 0.8 }) + k.stand('j', [ps(0.1, 2.9, J.laugh)], 0.66) + k.cap('MY TREAT', 1.2, 2.9, { xf: 0.84, size: 12, color: k.P.gold, still: true })
     } },
   { id: 'pain', src: 'T24', phrases: ['ample doses of pain'], ms: 3000, pose: 'cheer', toast: VERIFIED.pain,
-    band: k => k.cap('CHARACTER: BUILDING', 0.2, 2.9, { xf: 0.4, still: true }) + k.foot('— J. Huang, Stanford 2024', 0.6, 2.9),
+    band: k => k.cap('CHARACTER: BUILDING', 0.2, 2.9, { xf: 0.4, still: true }) + k.foot(VERIFIED.pain, 0.6, 2.9),
     pane: o => (o.card === 'task' ? panePlate(`nv-pain-p`, o.W, o.H, o.start, 3000, o.m, 'CHARACTER: BUILDING', { y: 40 }) : '') },
   { id: 'thirtydays', src: 'T25', phrases: ['thirty days from going out of business', '30 days from going out of business'], ms: 4000,
     band: k => {

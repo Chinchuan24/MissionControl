@@ -39,19 +39,19 @@ export const NV_HIDDEN: NvHidden[] = [
   {
     id: 'nv-booth', mode: 'booth', cast: 'nvbooth', name: 'THE BOOTH, 1993', unlock: ['founders booth'], back: ['check please'], play: 'booth',
     badge: { name: 'THE BOOTH, 1993', icon: '☕', how: 'Found where it started.' },
-    description: 'The hidden one: a diner booth, 1993. Vinyl red, mustard, coffee and cream.',
+    description: 'The hidden one: a diner booth, 1993. Vinyl red, mustard, coffee and cream. Unofficial fan parody, not affiliated with NVIDIA.',
     words: ['Refilling the coffee', 'Sketching on a napkin', 'Clearing table 3', 'Balancing plates'],
   },
   {
     id: 'nv-kitchen', mode: 'kitchen', cast: 'nvkitchen', name: 'KITCHEN KEYNOTE', unlock: ['kitchen keynote'], back: ['back to the stage'], play: 'kitchen',
     badge: { name: 'KITCHEN KEYNOTE', icon: '♨', how: 'Found the spatulas.' },
-    description: 'The hidden one: the keynote from the kitchen. Oven glow, copper and herb green.',
+    description: 'The hidden one: the keynote from the kitchen. Oven glow, copper and herb green. Unofficial fan parody, not affiliated with NVIDIA.',
     words: ['Preheating', 'Stirring the shaders', 'Plating the frames', 'Checking the timer', 'Garnishing the slides'],
   },
   {
     id: 'nv-compliant', mode: 'compliant', cast: 'nvcompliant', name: 'COMPLIANT EDITION', unlock: ['compliant edition', 'h20 mode'], back: ['license granted'], play: 'compliant',
     badge: { name: 'COMPLIANT EDITION', icon: '▤', how: 'Found the paperwork.' },
-    description: 'The hidden quiet one: performance capped for compliance. Sage and greys, no routes.',
+    description: 'The hidden quiet one: performance capped for compliance. Sage and greys, no routes. Unofficial fan parody, not affiliated with NVIDIA.',
     words: ['Filing in triplicate', 'Awaiting a licence', 'Stamping', 'Reading the fine print', 'Capping performance'],
   },
 ]

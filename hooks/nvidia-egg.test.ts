@@ -233,7 +233,9 @@ test('nvidia eggs: every act is a replay on the nvidia skin, with valid names an
   for (const n of LOOK_PLAY_NAMES) expect(names.filter(x => x === n).length).toBe(1)
   for (const n of ['customs', 'highlight-reel', 'rtx-duel', 'auction', 'slop-shield', 'opener', 'oven', 'inspection', 'night-market', 'chimaek', 'gtc', 'ces', 'computex', 'booth', 'kitchen', 'compliant']) expect([...EGG_IDS, ...EVENT_IDS], `${n} is phase 2B's`).not.toContain(n)
 })
-const HARD_NO = /\b(resign|reinstat|interim ceo|speedrun|open ?to ?work|eleven days|11 days|second chance|stand with jensen|petition|board findings|spy\b|spies|espionage|honey ?trap|mistress|affair|cheating|infidel|kiss cam|divorce|wife|husband|megaspeed|alice huang|super micro|bribe|kickback|toll|open to offers|china|chinese|taiwan|korea|singapore|malaysia|ballroom|donor|senator|midterm|election|exonerat|tariff|buy rating|sell rating|price target|financial advice is|denny|geforce|marvel|captain america|tesla|spacex|linkedin|tom ford|pac-man|smuggl)/i
+// The generic hard-NO words; the November 2026 story's own names and phrases are checked (hashed, never spelled out in this public
+// repo) for every drawn word of the skin in nvidia-content.test.ts.
+const HARD_NO = /\b(spy\b|spies|espionage|bribe|kickback|toll|open to offers|china|chinese|taiwan|korea|singapore|malaysia|ballroom|donor|senator|midterm|election|exonerat|tariff|buy rating|sell rating|price target|financial advice is|denny|geforce|marvel|captain america|tesla|spacex|linkedin|tom ford|pac-man|smuggl|wife|husband|divorce|super micro)/i
 test('nvidia eggs: the pools and every drawn word pass the hard-NO list; quotes are the verified ones, under 15 words', () => {
   const texts = [...HEADLINES, ...Object.values(CRAWL_TAKEOVER), ...EGG_WORDS, ...NET_LABELS, ...FOOTNOTES, ...Object.values(TOASTS), ...Object.values(VERIFIED)]
   for (const r of ALL_ROWS) {
