@@ -93,7 +93,7 @@ export const slate = (act: Act, t0: number, t1: number, s: string, g: Geo, x = 6
 }
 /** A caption centred on the lane, at `y` (default the top quarter), outlined. */
 export const caption = (act: Act, t0: number, t1: number, s: string, g: Geo, o: { y?: number; size?: number; fill?: string } = {}): string => {
-  const size = o.size ?? (g.pane ? 15 : 12.5)
+  const size = o.size ?? (g.pane ? 15 : g.h < 60 ? 9.5 : 12.5)
   return act.win(t0, t1, txt(g.w / 2, o.y ?? Math.max(size + 4, g.h * 0.22), s, size, o.fill ?? WHITE, { anchor: 'middle', ls: 0.6, ink: true }))
 }
 /** A short line beside a speaker's head (inside the lane: a bubble above a head would leave it), tail toward the speaker. */
@@ -167,7 +167,8 @@ export const customsAct = (g: Geo): Built => {
   body += act.mv(act.bank.use('crate', 0, 0, 1, csc), [[0, w + 10 * sc, cry], [0.3, w + 10 * sc, cry], [1.4, crx, cry]], { ease: 'settle' })
   body += cam.wrap(f.body())
   // the stamp lands on the coat's back
-  body += stamp(act, 3.25, 4.9, 'LICENSE REQUIRED', w * 0.8, yc - 8 * sc, P.alert, g.pane ? 13 : 10)
+  const ss = g.pane ? 1.3 : g.h < 60 ? 0.72 : 1
+  body += stamp(act, 3.25, 4.9, 'LICENSE REQUIRED', Math.min(w * 0.8, w - 60 * ss), Math.max(12, yc - 8 * sc), P.alert, r1(10 * ss))
   // CUT-IN: the empty collar, two lenses, no face (the beat before the reveal)
   body += cutIn(act, 4.0, 4.85, 'cut', g, 'CLOSE-UP')
   // the reveal: three graphics cards stacked where the coat stood; one line; they hop into the crate
@@ -177,13 +178,14 @@ export const customsAct = (g: Geo): Built => {
     const y0 = g.gy - 6 * ks - i * 11 * ks
     body += act.on(act.mv(useAt(id, 0, 0, ks), [[0, sx, y0], [6.0 + i * 0.25, sx, y0], [6.2 + i * 0.25, (sx + crx) / 2, y0 - 22 * sc], [6.42 + i * 0.25, crx, cry - 4 * sc]]), 5.2, 6.44 + i * 0.25)
   }
-  body += stamp(act, 7.0, 10.2, 'DETAINED: PAPERWORK', crx, cry - 24 * csc, P.done, g.pane ? 12 : 9.5, -5)
+  body += stamp(act, 7.0, 10.2, 'DETAINED: PAPERWORK', crx, Math.max(12, cry - 24 * csc), P.done, r1(9.5 * ss), -5)
   // the coat comes back down, folded, onto the crate; the forms fly
   const fold = `<path d="M${r1(-12 * csc)} 0h${r1(24 * csc)}l${r1(-3 * csc)} ${r1(-5 * csc)}h${r1(-18 * csc)}z" fill="#2B2E26" stroke="#11130F"/><path d="M${r1(-6 * csc)} ${r1(-5 * csc)}l${r1(3 * csc)} ${r1(-3 * csc)}h${r1(6 * csc)}l${r1(3 * csc)} ${r1(3 * csc)}" fill="#3A3E33"/>`
   body += act.mv(fold, [[0, crx, -20, 0], [9.0, crx, -20, 1], [9.35, crx, cry - 14 * csc, 1]], { ease: 'snap' })
   // the presenter walks on at the lane's edge and facepalms (no fighter: he never takes part)
   body += act.mv(act.bank.use('jFace', 0, 0, 1, sc), [[0, -30 * sc, yi, 0], [7.2, -30 * sc, yi, 1], [7.7, w * 0.07 + 6 * sc, yi, 1]], { ease: 'settle' })
-  body += caption(act, 7.4, 10.2, 'PAPERWORK 1 · TRENCH COAT 0', g)
+  // a short lane (900 px) has room for the stamp or the caption: the stamp tells it
+  if (g.h >= 60) body += caption(act, 7.4, 10.2, 'PAPERWORK 1 · TRENCH COAT 0', g)
   body += wipe.iris(act, 10.2, 10.9, { cx: crx, cy: cry, mode: 'out', color: INK })
   const still = `<rect width="${w}" height="${g.h}" fill="${INK}" opacity=".85"/>${f.still()}${act.still('crate', crx, cry, 1, csc)}${act.still('jFace', w * 0.07 + 6 * sc, yi, 1, sc)}${txt(w / 2, Math.max(16, g.h * 0.22), 'PAPERWORK 1 · TRENCH COAT 0', g.pane ? 15 : 12.5, WHITE, { anchor: 'middle', ink: true })}`
   return { layer: act.done(`<g data-nv="fight-customs">${body}</g>`, still), act, fight: f }
@@ -255,7 +257,7 @@ export const reelAct = (g: Geo): Built => {
   body += `<defs><g id="${rack}"><rect x="-12" y="-48" width="24" height="48" fill="#11140F" stroke="${P.silver}" stroke-width=".8"/><path d="M-9 -42h18M-9 -34h18M-9 -26h18M-9 -18h18M-9 -10h18" stroke="${P.line}" stroke-width="5"/><path d="M6 -42h2M6 -34h2M6 -26h2M6 -18h2M6 -10h2" stroke="${P.a}" stroke-width="2"/></g></defs>`
   for (let i = 0; i < 5; i++) body += act.win(4.4 + i * 0.22, 6.6, useAt(rack, w * (0.56 + i * 0.09), gy, rsc))
   for (const [i, d] of [1, 4, 9, 13, 16, 19].entries()) body += act.win(4.4 + i * 0.2, i === 5 ? 6.6 : 4.6 + i * 0.2, txt(w - 8, 24, `DAY ${d}`, g.pane ? 14 : 11, P.a2, { anchor: 'end', ls: 1 }))
-  over += caption(act, 5.8, 6.6, '"Superhuman." — J. Huang, Sep 2024', g, { size: g.pane ? 13 : 10.5 })
+  over += subtitle(act, 5.8, 6.6, '"Superhuman." — J. Huang, Sep 2024', g)
   // OCT 2025 · STARBASE: a tiny box handed over beside a big rocket (clipped to the lane)
   over += wipe.bar(act, 6.6, 6.9, { dir: 'r', color: P.a })
   over += slate(act, 6.9, 8.6, 'OCT 2025 · STARBASE', g, 6, 10)
@@ -263,7 +265,7 @@ export const reelAct = (g: Geo): Built => {
   const rocket = `<g transform="scale(${r1(rk * 100) / 100})"><path d="M0 -110c7 10 10 24 10 40v58l6 10v6H-16v-6l6-10v-58c0-16 3-30 10-40z" fill="#D9DED6" stroke="#5E6B5A"/><rect x="-10" y="-60" width="20" height="3" fill="#5E6B5A"/><path d="M-8 4l8 18 8-18z" fill="${P.warn}"/><path d="M-4 4l4 10 4-10z" fill="#FFF3C4"/></g>`
   body += act.on(act.kf(`<g transform="translate(${r1(w * 0.9)} ${r1(gy - 4)})">${rocket}</g>`, [[0, 'transform:translateY(0px)'], [7.6, 'transform:translateY(0px)'], [8.6, `transform:translateY(${r1(-g.h * 0.5)}px)`]], { ease: 'ease-in' }), 6.9, 8.6)
   body += act.on(act.mv(useAt(box, 0, 0, sc * 1.1), [[0, w * 0.62 - 8 * sc, y46 - 2 * sc], [7.2, w * 0.62 - 8 * sc, y46 - 2 * sc], [7.6, w * 0.42 + 9 * sc, y46 + 2 * sc]], { ease: 'settle' }), 6.9, 8.6)
-  over += caption(act, 7.6, 8.6, 'SMALLEST SUPERCOMPUTER · BIGGEST ROCKET', g, { size: g.pane ? 13 : 10.5 })
+  over += subtitle(act, 7.6, 8.6, 'SMALLEST SUPERCOMPUTER · BIGGEST ROCKET', g)
   // APR 2025 · THE PLEDGE: a sign rises (no figures)
   over += wipe.bar(act, 8.6, 8.9, { dir: 'r', color: P.a })
   over += slate(act, 8.9, 10.0, 'APR 2025 · THE PLEDGE', g, 6, 10)
