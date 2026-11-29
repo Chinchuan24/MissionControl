@@ -4293,10 +4293,13 @@ const statGrid = (x: number, y: number, w: number, stats: Stat[]): string => {
       : { hasViz: true, size: 15.5 }
     const fs = sized.size
     const value = fitText(st.v, fs, room(sized.hasViz))
-    const head = `<text class="s" x="${vx.toFixed(1)}" y="${cy + 13}" font-family="${FONT}" font-size="11" letter-spacing=".2">${xml(st.k)}</text>`
-    // A clock ticks inside the image: the card is drawn again once a minute, not each second.
+    // The key keeps to its column (a narrow pane cut "Tokens used" and "Time · budget" at the card's edge).
+    const head = `<text class="s" x="${vx.toFixed(1)}" y="${cy + 13}" font-family="${FONT}" font-size="11" letter-spacing=".2">${xml(fitText(st.k, 11, cw - pad - 6))}</text>`
+    // A clock ticks inside the image: the card is drawn again once a minute, not each second. It takes the largest size its
+    // column holds (bold digits measured a little wide), so a narrow card shows it whole.
+    const liveFs = st.live ? ([15.5, 14, 12.5, 11].find(z => textWidth(st.v, z) * 1.08 <= room(false)) ?? 11) : 15.5
     out.push(st.live
-      ? `${head}\n${liveText(vx, cy + 33, st.live.at, 15.5, `font-family="${FONT}" font-size="15.5" font-weight="700" font-variant-numeric="tabular-nums"${st.color ? '' : ' class="t"'}`, st.live.read, st.color)}`
+      ? `${head}\n${liveText(vx, cy + 33, st.live.at, liveFs, `font-family="${FONT}" font-size="${liveFs}" font-weight="700" font-variant-numeric="tabular-nums"${st.color ? '' : ' class="t"'}`, st.live.read, st.color)}`
       : `${head}
 <text x="${vx.toFixed(1)}" y="${cy + 33}" font-family="${FONT}" font-size="${fs}" font-weight="700" font-variant-numeric="tabular-nums"${st.color ? ` fill="${st.color}"` : ' class="t"'}>${xml(value)}</text>`)
     if (st.viz && sized.hasViz) out.push(statViz(st, vx + textWidth(value, fs) + 9, cy + 23))
@@ -4699,11 +4702,19 @@ const liveRowSvg = (W: number, a: AgentRun, at: number, lite = false): string =>
   // reads the same, and is not sent again, for a minute at a time, nor on a click mid-minute.
   const t0 = at - (at % 60_000)
   const progress = progressOf(a, t0)
-  const flag = isOver(a) ? ` · ⏱\uFE0E ${tkStr().overWord}` : isQuiet(a) ? ' · ⚠ quiet' : ''
-  const meta = `${progress === null ? '' : `${Math.round(progress * 100)}% · `}${Math.floor(elapsed(a, t0) / 60_000)}m${a.budgetMin ? ` / ${a.budgetMin}m` : ''}${flag}`
-  const metaW = textWidth(meta, 11) + 6
-  const barW = progress === null ? 0 : 56
   const x0 = 40
+  // What the row's right side says, longest first: it gives way (the bar, the flag's word, the percent, the budget) until the
+  // description keeps 40 px; the minutes, a working number, go last. Never drawn past the row's left.
+  const forms = (full: boolean, pctOn: boolean, budgetOn: boolean): string => {
+    const flag = isOver(a) ? ` · ⏱\uFE0E${full ? ` ${tkStr().overWord}` : ''}` : isQuiet(a) ? ` · ⚠${full ? ' quiet' : ''}` : ''
+    return `${progress === null || !pctOn ? '' : `${Math.round(progress * 100)}% · `}${Math.floor(elapsed(a, t0) / 60_000)}m${a.budgetMin && budgetOn ? ` / ${a.budgetMin}m` : ''}${flag}`
+  }
+  const room = W - 4 - (x0 + 14) - 40
+  const tries: [string, number][] = [[forms(true, true, true), 56], [forms(true, true, true), 0], [forms(false, true, true), 0], [forms(false, false, true), 0], [forms(false, false, false), 0]]
+  const pick = tries.find(([m, b]) => textWidth(m, 11) + 6 + (b && progress !== null ? b + 8 : 0) <= room) ?? [fitText(forms(false, false, false), 11, Math.max(0, room - 6)), 0]
+  const meta = pick[0]
+  const metaW = textWidth(meta, 11) + 6
+  const barW = progress === null ? 0 : pick[1]
   return stillSvg(
     W,
     H,
@@ -4990,8 +5001,11 @@ const usageSvg = (W: number, info: Env, at: number, all: AllTime = { since: '', 
   for (const l of sortedLimits(info)) {
     const pct = Math.max(0, Math.min(100, l.percentUsed))
     const tone = pct >= 90 ? SKIN.colors.alert : pct >= 70 ? SKIN.colors.warn : SKIN.colors.meter
-    const reset = resetLabel(l.resetsAt, at)
-    out.push(`<text class="t" x="${x0}" y="${y + 11}" font-family="${FONT}" font-size="12.5" font-weight="600">${xml(limitName(l.kind))}</text>
+    const full = resetLabel(l.resetsAt, at)
+    const nameW = textWidth(limitName(l.kind), 12.5) * 1.05
+    const resetRoom = w - 46 - nameW - 14
+    const reset = [full, full.replace(/^Resets (in )?/, '')].find(r => textWidth(r, 11) <= resetRoom) ?? ''
+    out.push(`<text class="t" x="${x0}" y="${y + 11}" font-family="${FONT}" font-size="12.5" font-weight="600">${xml(fitText(limitName(l.kind), 12.5, w - 46 - 8))}</text>
 <text class="m" x="${x0 + w - 46}" y="${y + 11}" text-anchor="end" font-family="${FONT}" font-size="11" font-variant-numeric="tabular-nums">${xml(reset)}</text>
 <text x="${x0 + w}" y="${y + 12}" text-anchor="end" font-family="${FONT}" font-size="15" font-weight="800" fill="${tone}" font-variant-numeric="tabular-nums">${Math.round(l.percentUsed)}%</text>
 ${segmentBar(x0, y + 17, w, pct, tone)}`)
@@ -5025,7 +5039,7 @@ ${segmentBar(x0, y + 17, w, pct, tone)}`)
 ${cardShape(0.5, 0.5, W - 1, H - 1, `class="tile"`, 14)}
 ${railSvg(x0, 11, 14)}
 <text class="t gl" x="${x0 + 9}" y="23" font-family="${FONT}" font-size="14" font-weight="800" letter-spacing=".4">Usage</text>
-${sortedLimits(info).length ? '' : `<text class="m" x="${x0}" y="48" font-family="${FONT}" font-size="12">Your limits show up after Claude's first reply.</text>`}
+${sortedLimits(info).length ? '' : `<text class="m" x="${x0}" y="48" font-family="${FONT}" font-size="12">${xml(fitText("Your limits show up after Claude's first reply.", 12, w))}</text>`}
 ${out.join('\n')}`,
   )
 }
@@ -5515,8 +5529,11 @@ ${(() => {
     // A role stands on a lit plinth in its colour, its name on a banner. Drawn
     // light, a dot stands in for the figure; the banner stays.
     if (n.kind === 'role' || n.kind === 'tokens') {
-      const label = fitText(n.label, 12, Math.max(30, slot * Math.max(1, n.children.length) - 30))
-      const bw = Math.round(textWidth(label, 12) + 22)
+      // Its span is its slot times its children: the banner (name, 11 px each side) keeps inside it, and bold 800 is measured
+      // wide. Too small a span for a letter and an ellipsis: a bare colour tab, no name.
+      const span = slot * Math.max(1, n.children.length) - 4
+      const label = span - 22 >= 20 ? fitText(n.label, 12, (span - 22) / 1.12) : ''
+      const bw = label ? Math.round(textWidth(label, 12) * 1.12 + 22) : Math.max(8, Math.min(20, span))
       // The banner is centred on its role but never past the drawing's edges.
       const bx = Math.max(bw / 2 + 2, Math.min(W - bw / 2 - 2, x))
       const figure = isLight
@@ -6431,7 +6448,7 @@ const hudSimpleSvg = (OW: number, d: HudData): string => {
   const titleW = Math.min(180, textWidth(d.title, 13) + 4)
   // The Timekeeper's clock (elapsed/budget) sits at the right of row 1 while a job has a budget; it takes room from the action text.
   const clockTxt = d.budget ? `⏱\uFE0E ${budgetLabel(d.budget.usedMs, d.budget.min)}` : ''
-  const clockW = clockTxt ? textWidth(clockTxt, 11.5) + 12 : 0
+  const clockW = clockTxt ? textWidth(clockTxt, 11.5) + 20 : 0
   const pct = d.progress === null ? null : Math.round(d.progress * 100)
   const barW = Math.max(40, W - left - 64)
   const gaugeY = 28
@@ -6618,6 +6635,16 @@ const slimBandSvg = (OW: number, d: HudData): string => {
   const lead = sl ? sl.head(x0, y, c, FONT) : { svg: '', w: 0 }
   if (lead.svg) s.push(lead.svg)
   const nx = lead.w ? x0 + lead.w + 10 : x0
+  // The task row's readouts (decided here: the header's context chip leans on them). Below 1100 px the three shrink to short
+  // labels and values (no bars), so they stay on screen; under 520 px there are none.
+  const tx = 64
+  const compact = W < 1100
+  const rw = compact ? 62 : sl ? 100 : 92
+  const pillW = Math.round(sw(d.status, 11.5, 0, bold) + 18)
+  const natTitle = Math.ceil(sw(d.title, 15, 0, bold) * 1.04) + 4
+  const hasReadouts = compact ? W >= 520 : W >= tx + Math.min(300, natTitle) + pillW + 80 + rw * 3 + 40
+  // One gap between the header's items (the chip, CREW MODE, the background count, the model): they read as one even row.
+  const HG = 12
   // The header row's rule: the name, the theme's chip, CREW MODE, the background count and the model run left to right; the
   // clock is pinned right, the episode and the theme's gauge beside it. Each is measured before any is drawn, and while the row
   // is short (under 24 px between the two sides) they give way in a set order, a shorter form first (HEADER_ORDER). The clock,
@@ -6633,7 +6660,7 @@ const slimBandSvg = (OW: number, d: HudData): string => {
   let showChip = chipW > 0
   let crewForm = 0
   let bgForm = 0
-  const tagsW = (): number => (showChip ? chipW + 16 : 0) + (crewTags[crewForm] ? tagW(crewTags[crewForm] as string) + 10 : 0) + (bgTags[bgForm] ? tagW(bgTags[bgForm] as string) + 10 : 0)
+  const tagsW = (): number => (showChip ? chipW + HG : 0) + (crewTags[crewForm] ? tagW(crewTags[crewForm] as string) + HG : 0) + (bgTags[bgForm] ? tagW(bgTags[bgForm] as string) + HG : 0)
   const model = [PROVIDER, d.model, d.effort].filter(Boolean).join(' · ')
   const modelW = sw(model, 11.5)
   const clockTxt = d.budget ? `${fmtTime(d.budget.usedMs)} / ${d.budget.min}m` : d.taskMs > 0 ? fmtTime(d.taskMs) : ''
@@ -6655,7 +6682,9 @@ const slimBandSvg = (OW: number, d: HudData): string => {
   // shorter forms, the theme's chip, then the background count and crew mode themselves. A theme whose chip stays (`chipStays`:
   // CAPRI IN CONTROL) lets the background count and crew mode go before its chip.
   const dropChip = () => { showChip = false }
-  const tail: (() => void)[] = th.chipStays ? [() => { bgForm = 2 }, () => { crewForm = 2 }, dropChip] : [dropChip, () => { bgForm = 2 }, () => { crewForm = 2 }]
+  // With no readouts on the band (under 520 px) the chip is the only place the context's number shows: a working number, so it
+  // stays past CREW and the background count, as CAPRI's does.
+  const tail: (() => void)[] = th.chipStays || !hasReadouts ? [() => { bgForm = 2 }, () => { crewForm = 2 }, dropChip] : [dropChip, () => { bgForm = 2 }, () => { crewForm = 2 }]
   const order: (() => void)[] = [() => { showGauge = false }, () => { showModel = false }, () => { if (epMode === 0) epMode = 1 }, () => { epMode = 2 }, () => { bgForm = Math.min(bgForm + 1, 1) }, () => { crewForm = Math.min(crewForm + 1, 1) }, shorterName(1099), shorterName(899), shorterName(699), shorterName(499), ...tail]
   for (const give of order) {
     if (rightEdge(true) - (showGauge ? gW : 0) - (nameEnd() + tagsW() + (showModel ? modelW + 24 : 0)) >= 24) break
@@ -6667,11 +6696,11 @@ const slimBandSvg = (OW: number, d: HudData): string => {
   const chipX = hx
   const chip = showChip ? th.chip(hx, y, d.ctxPct, c, FONT, W) : { svg: '', w: 0 }
   s.push(chip.svg)
-  if (chip.w) hx += chip.w + 16
+  if (chip.w) hx += chip.w + HG
   const smallChip = (x: number, label: string, tip: string, live: boolean) => {
     const w = tagW(label)
     s.push(`<rect${live ? ' class="live"' : ''} x="${x}" y="${y - 10.5}" width="${w}" height="14" rx="3" fill="none" stroke="${c.subtext}" stroke-opacity=".4"/><text x="${x + w / 2}" y="${y}" text-anchor="middle" font-family="${FONT}" font-size="9.5" font-weight="700" letter-spacing=".8" fill="${c.subtext}"><title>${xml(tip)}</title>${xml(label)}</text>`)
-    return w + 10
+    return w + HG
   }
   if (crewTags[crewForm]) hx += smallChip(hx, crewTags[crewForm] as string, d.crewMode, true)
   if (bgTags[bgForm]) hx += smallChip(hx, bgTags[bgForm] as string, `${d.bg} ${tr().bgBand}`, false)
@@ -6703,17 +6732,11 @@ const slimBandSvg = (OW: number, d: HudData): string => {
   const fig = sl ? sl.figure({ at: d.at, ctxPct: d.ctxPct, party: d.isParty, working: d.isWorking, ...(d.progress === null ? {} : { progress: Math.round(d.progress * 100) }), ...(activeFx() && th.extras ? { fx: activeFx() as { kind: string; at: number } } : {}), ...(d.partyAt === undefined ? {} : { partyAt: d.partyAt }) })
     : th.figure ? th.figure({ at: d.at, ctxPct: d.ctxPct, party: d.isParty, working: d.isWorking, failed: !d.isWorking && !d.isParty && d.steps.includes('failed'), ...(d.partyAt === undefined ? {} : { partyAt: d.partyAt }) }) : `${crab(14, 38, 'boss', false, d.isWorking, 1.05)}${crown(14, 38, 1.05)}`
   s.push(dancing(fig, d.isParty))
-  const tx = 64
-  // Below 1100 px the three readouts shrink to short labels and values (no bars), so they stay on screen.
-  const compact = W < 1100
-  const rw = compact ? 62 : sl ? 100 : 92
-  const pillW = Math.round(sw(d.status, 11.5, 0, bold) + 18)
-  const natTitle = Math.ceil(sw(d.title, 15, 0, bold) * 1.04) + 4
-  const hasReadouts = compact ? W >= 520 : W >= tx + Math.min(300, natTitle) + pillW + 80 + rw * 3 + 40
   const r0 = hasReadouts ? W - 20 - rw * 3 : W - 14
   // The title, the Tasks pill and the action sit together on the left; a narrow band lets the title have 55% of the room.
   const leftRoom = (hasReadouts ? r0 - 18 : W - 14) - 20 - tx
-  const titleW = Math.min(300, natTitle, Math.max(90, Math.floor((leftRoom - pillW - 24) * (compact ? 0.55 : 1))))
+  const titleCap = W > 1300 ? Math.max(300, Math.floor((leftRoom - pillW - 24) * 0.5)) : 300
+  const titleW = Math.min(titleCap, natTitle, Math.max(90, Math.floor((leftRoom - pillW - 24) * (compact ? 0.55 : 1))))
   // The plain title, always: a glitch on the band once hid it (a ☺ stayed, the title never came back).
   s.push(`<text x="${tx}" y="54" font-family="${FONT}" font-size="15" font-weight="700" fill="${th.face ? c.text : lift(c.accent)}">${xml(fitW(d.title, 15, titleW, bold))}</text>`)
   const px = tx + titleW + 12
@@ -6773,7 +6796,8 @@ const slimBandSvg = (OW: number, d: HudData): string => {
   const cnt = `${stepDone}/${nSteps}`
   const cntW = sw(cnt, 13, 0, bold)
   const pitch = d.lite ? 20 : sl ? 13 : 24
-  const leftEnd = x0 + (nSteps ? pipsN * 13 + 10 + cntW + 10 : sw('No steps yet', 11.5)) + 90
+  const stepFloor = nSteps && d.stepText ? Math.max(90, Math.min(150, Math.ceil(sw(d.stepText, 11.5))) + 12 + 26) : 90
+  const leftEnd = x0 + (nSteps ? pipsN * 13 + 10 + cntW + 10 : sw('No steps yet', 11.5)) + stepFloor
   const figMin = Math.min(d.crew.length, 4) * pitch + 8
   let cx = xr
   const pills: string[] = []
@@ -6840,7 +6864,8 @@ const slimBandSvg = (OW: number, d: HudData): string => {
   const totalText = fmtCost(ss.total)
   const rights: string[] = []
   let rx = barX - 8
-  const cacheW = sw(cacheText, 11.5) + 6
+  const swB = (t: string) => sw(t, 11.5, 0, true)
+  const cacheW = swB(cacheText) + 6
   const place = (label: string, value: string | null, valueW: number): boolean => {
     const need = valueW + 7 + sw(label, 9.5, 0.8, true) + 22
     if (rx - need < tipX + 160) return false
@@ -6860,8 +6885,8 @@ const slimBandSvg = (OW: number, d: HudData): string => {
     rights.push(`<rect class="k" x="${barX}" y="${yb - 7}" width="${barW}" height="4"/><rect x="${barX}" y="${yb - 7}" width="${live ? live.start : r2(barW * cacheShare)}" height="4" fill="${sl?.cache ? sl.cache.fill : cacheTone}"${left !== null && left <= 600 && !ss.isBusy ? ' class="live"' : ''}>${live ? live.animate : ''}</rect>${sl?.cache?.core && !live ? `<rect x="${barX}" y="${yb - 5.5}" width="${r2(barW * cacheShare)}" height="1" fill="${sl.cache.core}" opacity=".8"/>` : ''}`)
   } else rx = xr - 24 // no cache bar: the corner (the smiley's) stays free
   // A theme whose name already draws the total in its own hand (Better Call Saul, GENE) skips the generic readout: one total, not two.
-  const totalOk = sl?.ownsTotal ? true : place('TOTAL', totalText, sw(totalText, 11.5) + 2)
-  if (cacheOk && totalOk) for (const [k, v] of [parts[1], parts[0]] as [string, string][]) if (!place(k, v, sw(v, 11.5) + 2)) break
+  const totalOk = sl?.ownsTotal ? true : place('TOTAL', totalText, swB(totalText) + 2)
+  if (cacheOk && totalOk) for (const [k, v] of [parts[1], parts[0]] as [string, string][]) if (!place(k, v, swB(v) + 2)) break
   s.push(...rights)
   const tipLive = d.tip.level === 2
   s.push(`<circle${tipLive ? ' class="live"' : ''} cx="${x0 + 4}" cy="${yb - 4}" r="3.5" fill="${MOOD_COLOR[d.tip.level]}"/>`)

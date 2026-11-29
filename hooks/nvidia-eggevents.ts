@@ -4,7 +4,7 @@
 // typed slot (one at a time: never over an act already playing) and return the toast. Small pane beats that need no band
 // (ALLOCATED, SIGNED, DRIVER CRASHED, NEW DIE, DAY 7 OF 7, 8GB WAS ENOUGH*, BENCHMARK) draw from `nvEggLayer` for a few seconds,
 // pinned to the event, and never hush the routes. The lower third's crawl (M8) and the net labels (M3) are pure functions here.
-import { D, M, dinW, pal } from './nvidia'
+import { D, M, dinW, monoW, pal, sansW } from './nvidia'
 import type { NvMode } from './nvidia'
 import { nvActAt, onNvEvent, registerNvAct, registerNvPlay } from './nvidia-eggs'
 import type { NvActArgs, NvEventArgs, NvEventKind } from './nvidia-eggs'
@@ -376,7 +376,8 @@ export const nvEggLayer = (o: LayerArgs): string => {
     const svg = b.card === 'factory' && /SIGNED/.test(text) ? `${capPlate(text, cx, y, P, 10.5)}<path d="M${r1(cx - 24)} ${y + 26}c4 -6 6 6 10 0s6 6 10 0s5 4 8 -2" fill="none" stroke="#DCE3E6" stroke-width="1.4"/>` : capPlate(text, cx, y, P, 10.5)
     out.push(`<g data-egg="nv-beat" pointer-events="none" class="nv-beat" style="animation-delay:calc(${pin(b.at)} + 0s)">${svg}</g>`)
   }
-  if (card === 'cred' && S.ctx >= 85) out.push(M(Math.max(12, o.W - 120), o.H - 8, '*8GB WAS ENOUGH', 7.5, P.sub))
+  // the footnote sits bottom left, under the wafer, clear of the disclaimer bottom right (a card too narrow for both leaves it out)
+  if (card === 'cred' && S.ctx >= 85 && 16 + monoW('*8GB WAS ENOUGH', 7.5) + 12 + sansW('unofficial fan parody · not affiliated', 9) + 14 <= o.W) out.push(M(16, o.H - 10, '*8GB WAS ENOUGH', 7.5, P.sub))
   return out.length ? `<style>.nv-beat{animation:nvbeat .3s ease-out both}@keyframes nvbeat{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion: reduce){.nv-beat{animation:none}}</style>${out.join('')}` : ''
 }
 
