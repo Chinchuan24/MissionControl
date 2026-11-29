@@ -8,6 +8,10 @@ import { BADGES, CRED_WORDS, backdrop, credCard, factoryCard, heat, keynoteAlt, 
 import type { NvOrg } from './nvidia-cards'
 import { detourRects, traceLayer } from './nvidia-trace'
 import { nvActAt } from './nvidia-eggs'
+// phase 2B (nvidia-fights branch): the director's acts, RTX ON's gloss, the pane's route events
+import { noteNvWorking, nvSlotAct } from './nvidia-fights'
+import { rtxLayer } from './nvidia-rtx'
+import { paneRouteLayer } from './nvidia-panetrace'
 import { NV_SWAP_MS, noteNv, nvFeed, nvMode, nvSince, nvTyped, setNvFeed, swapLive } from './nvidia-show'
 import { Act } from './stage/timeline'
 import * as fx from './stage/fx'
@@ -109,6 +113,9 @@ export const nvExtras = (m: NvMode) => (o: ExtraArgs): string => {
     noteNv(o.ctxPct, nvFeed().inFlight, o.at)
   }
   if (swapping) out.push(swapLayer(o.W, o.H, m, since, o.surface, o.card ?? ''))
+  // phase 2B: RTX ON's gloss and the pane's route events (under every act)
+  if (o.surface === 'band') noteNvWorking(Boolean(o.working))
+  out.push(rtxLayer(m, o), paneRouteLayer(m, o))
   if (o.surface === 'band' && o.stage) {
     if (!o.party) out.push(traceLayer({ W: o.W, H: o.H, at: o.at, m, working: Boolean(o.working), ctxPct: o.ctxPct, stage: o.stage }))
     if (m === 'rtx' && !o.party && !swapping) {
@@ -119,7 +126,7 @@ export const nvExtras = (m: NvMode) => (o: ExtraArgs): string => {
     if (t && !o.party && (t.kind === 'shipped')) out.push(cheerAct(o.W, o.H, m, t.at, o.stage))
     if (t && (t.kind === 'hot' || t.kind === 'throttle')) out.push(alertAct(o.W, o.H, m, t.kind, t.at, o.stage))
   }
-  const a = nvActAt(o.at)
+  const a = nvActAt(o.at) ?? (m === 'keynote' || m === 'rtx' ? nvSlotAct(o.at) : undefined)
   if (a) {
     const args = { W: o.W, H: o.H, at: o.at, start: a.start, m: m === 'rtx' ? 'rtx' as const : 'keynote' as const, surface: o.surface, ...(o.card ? { card: o.card } : {}), ...(o.stage ? { stage: o.stage } : {}), ...(o.task ? { task: o.task } : {}) }
     const s = o.surface === 'band' ? a.act.band?.(args) : a.act.pane?.(args)
@@ -130,12 +137,12 @@ export const nvExtras = (m: NvMode) => (o: ExtraArgs): string => {
 /** The AI FACTORY with a phase-2 act's floor layer (`card: 'factory'`). The org drawer has no clock: it reads the feed's. */
 export const withFactoryAct = (svg: string, m: NvMode): string => {
   const at = nvFeed().at || Date.now()
-  const a = nvActAt(at)
+  const a = nvActAt(at) ?? (m === 'keynote' || m === 'rtx' ? nvSlotAct(at) : undefined)
   const root = /^<svg\b[^>]*>/.exec(svg)?.[0]
   if (!a?.act.pane || !root) return svg
   const W = Number(/\bwidth="([\d.]+)"/.exec(root)?.[1])
   const H = Number(/\bheight="([\d.]+)"/.exec(root)?.[1])
-  const s = a.act.pane({ W, H, at, start: a.start, m, surface: 'pane', card: 'factory' })
+  const s = a.act.pane({ W, H, at, start: a.start, m: m === 'rtx' ? 'rtx' : 'keynote', surface: 'pane', card: 'factory' })
   return s ? `${svg.slice(0, svg.lastIndexOf('</svg>'))}<!--dl-->${s}<!--/dl--></svg>` : svg
 }
 
