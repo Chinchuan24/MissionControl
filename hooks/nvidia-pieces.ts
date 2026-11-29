@@ -71,17 +71,17 @@ const PIECE_BUILD: Record<PieceId, (g: Geo) => Built> = {
   // KITCHEN LUNCH: the oven dings on R3; the presenter lifts out a steaming board; the spatula bouquet sways.
   oven: g => {
     const act = actOf(g, PIECE_MS.oven)
-    act.cast('chip', padTo(SP.NV_JENSEN_CHIP, 47), 0.53)
-    const y = g.gy - 23.5 * g.sc
+    act.cast('pres', padTo(SP.NV_JENSEN_PRESENT, 46), 0.32)
+    const y = g.gy - 23 * g.sc
     const ox = g.w * 0.62
     let body = stageOf(act, g) + `<defs>${cardDef(`${act.p}gpu`, g.P)}</defs>`
     body += act.on(oven(ox, g.gy, g.sc * 0.9, g.P, false), 0, 2.0) + act.on(oven(ox, g.gy, g.sc * 0.9, g.P, true), 0.4, 2.0) + act.on(oven(ox, g.gy, g.sc * 0.9, g.P, false), 2.0, 5.8)
     body += act.kf(jar(g.w * 0.82, g.gy, g.sc * 0.8), [[0, 'transform:rotate(0deg)'], [2.0, 'transform:rotate(-4deg)'], [2.4, 'transform:rotate(3deg)'], [2.8, 'transform:rotate(0deg)']], { origin: `${r1(g.w * 0.82)}px ${r1(g.gy)}px` })
     body += act.cue('pop', 1.9, txt(0, 0, 'DING', r1(7 * g.sc), g.P.warn, { anchor: 'middle', ink: true }), { x: ox, y: g.gy - 40 * g.sc })
-    body += act.win(2.2, 5.8, act.bank.use('chip', g.w * 0.4, y, 1, g.sc) + useAt(`${act.p}gpu`, g.w * 0.4 + 2 * g.sc, y - 22 * g.sc, g.sc * 1.2))
-    body += fx.smoke(act, 2.3, g.w * 0.4, y - 28 * g.sc, { n: 3, seed: 'steam', colors: ['#DCE3D6'] })
+    body += act.win(2.2, 5.8, act.bank.use('pres', g.w * 0.4, y, 1, g.sc) + useAt(`${act.p}gpu`, g.w * 0.4 + 17 * g.sc, y - 4 * g.sc, g.sc * 1.2))
+    body += fx.smoke(act, 2.3, g.w * 0.4 + 17 * g.sc, y - 12 * g.sc, { n: 3, seed: 'steam', colors: ['#DCE3D6'] })
     body += caption(act, 2.6, 5.6, 'LUNCH IS SERVED: ONE (1) GPU', g)
-    return done(act, 'oven', body, `${oven(ox, g.gy, g.sc * 0.9, g.P, false)}${jar(g.w * 0.82, g.gy, g.sc * 0.8)}${act.bank.use('chip', g.w * 0.4, y, 1, g.sc)}`)
+    return done(act, 'oven', body, `${oven(ox, g.gy, g.sc * 0.9, g.P, false)}${jar(g.w * 0.82, g.gy, g.sc * 0.8)}${act.bank.use('pres', g.w * 0.4, y, 1, g.sc)}`)
   },
   // INSPECTION HOUR: a crate rolls to the checkpoint; three stamps; the trench coat peeks from behind the desk and leaves.
   inspection: g => {

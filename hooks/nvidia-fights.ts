@@ -247,7 +247,7 @@ export const reelAct = (g: Geo): Built => {
   // JUL 2025 · AI SUMMIT: our emblem on a stand
   over += slate(act, 1.0, 4.0, 'JUL 2025 · AI SUMMIT', g, 6, 10)
   body += act.on(`<rect x="${r1(w * 0.66 - 2)}" y="${r1(gy - 26 * sc)}" width="4" height="${r1(26 * sc)}" fill="${P.silver}"/>${act.bank.use('emblem', w * 0.66, gy - 34 * sc, 1, sc * 0.55)}`, 1.0, 4.0)
-  over += credit(act, 1.6, 4.1, '— D. TRUMP, JUL 2025 (VERIFIED QUOTES)', g)
+  over += credit(act, 1.6, 4.1, '— D. TRUMP, AI SUMMIT, JUL 2025', g)
   over += cutIn(act, 2.75, 3.2, 'rcBust', g, 'JUL 2025 · THUMBS UP', '')
   // SEP 2024 · THE 19-DAY BUILD: racks stack up, the day counter runs
   over += wipe.bar(act, 4.0, 4.3, { dir: 'r', color: P.a })
