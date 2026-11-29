@@ -3,15 +3,19 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
 import { condW } from './invincible'
 import { serifW } from './mentalist-cards'
+import { dinW } from './nvidia'
 import { THEMES } from './themes'
 import type { ThemeKey } from './themes'
 
-// Every skin and mode, at five real widths, quiet and busy: no two texts on the band overlap and none crosses its edge.
-// The boxes come from the drawing itself (each text's x, anchor, size, letter-spacing and the skin's own width model), not pixels.
+// Every skin and mode, at seven real widths, quiet and busy: no two texts on ANY row of the band overlap (nor sit closer than
+// 2 px) and none crosses its edge; the pane's cards, at a normal and a narrow pane, likewise. The boxes come from the drawing
+// itself (each text's x, anchor, size, letter-spacing, weight and the skin's own width model), not pixels.
 const NOW = Date.parse('2026-10-20T10:00:00Z')
 const MIN = 60_000
 // The band's columns: about 450, 600, 750, 900 and 1250 px of layout (the host draws (cols * 9.5 - 48) / scale).
 const COLS = [66, 86, 106, 126, 173]
+// The seven widths the fit is held at: those five, 1000, and about 1600 (the widest slot on a short row: 8 rows scale it ~1:1).
+const WIDTHS: { cols: number; rows: number }[] = [...COLS.slice(0, 4).map(cols => ({ cols, rows: 14 })), { cols: 140, rows: 14 }, { cols: 173, rows: 14 }, { cols: 221, rows: 8 }]
 type Store = Record<string, unknown>
 const SKINS: [string, Store, ThemeKey | null][] = [
   ['default', { skin: 'default' }, null],
@@ -70,6 +74,8 @@ const base = (on: On, store: Store, busy: boolean) => {
     : { startedAt: 0, context: { window: 1_000_000, tokens: 300_000 }, rateLimits: [], cost: { usd: 7.89 } }
   on('session.usage', async () => ({ value: usage }) as never)
   on('session.start', async () => ({ cwd: '/repo' }) as never)
+  // The real header names the model (Opus 5.5): it takes its place in the row's fit like any item.
+  on('session.model', async () => ({ value: 'claude-opus-5-5' }) as never)
   return clock
 }
 
@@ -108,7 +114,7 @@ const widthOf = (key: ThemeKey | null): Width => {
   return sw ? (s, size, ls, bold) => sw(s, size, ls, bold) : (s, size, ls, bold) => serifW(s, size, ls, bold)
 }
 
-type Box = { l: number; r: number; t: number; b: number; s: string }
+type Box = { l: number; r: number; t: number; b: number; s: string; at: string }
 const attr = (tag: string, k: string): string | undefined => new RegExp(`\\s${k}="([^"]*)"`).exec(tag)?.[1]
 const unescape = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
 /**
@@ -122,9 +128,11 @@ const boxesOf = (svg: string, skinW: Width): { boxes: Box[]; W: number } => {
   const fams = new Map<string, number>()
   for (const m of svg.matchAll(/<text\b[^>]*?\sfont-family="([^"]*)"/g)) fams.set(m[1] as string, (fams.get(m[1] as string) ?? 0) + 1)
   const main = [...fams.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? ''
-  const widthFor = (family: string): Width => (family === main || !family ? skinW : /mono/i.test(family) ? (s, size, ls) => [...s].length * (size * 0.6 + ls) : /Condensed/.test(family) ? (s, size, ls) => condW(s, size, ls) : skinW)
+  // A mono or a DIN face is measured as itself even where it is a card's most used family (NVIDIA's spec sheets).
+  const widthFor = (family: string): Width => (/mono/i.test(family) ? (s, size, ls) => [...s].length * (size * 0.6 + ls) : /^'DIN/.test(family) ? (s, size, ls) => dinW(s, size, ls) : family === main || !family ? skinW : /Condensed/.test(family) ? (s, size, ls) => condW(s, size, ls) : skinW)
   const boxes: Box[] = []
-  type Frame = { name: string; dx: number; dy: number; skip: boolean }
+  type Frame = { name: string; dx: number; dy: number; skip: boolean; live?: boolean }
+  let liveSeen = false
   const stack: Frame[] = [{ name: 'root', dx: 0, dy: 0, skip: false }]
   let text: { tag: string; s: string; dx: number; dy: number } | null = null
   let inTitle = 0
@@ -152,12 +160,14 @@ const boxesOf = (svg: string, skinW: Width): { boxes: Box[]; W: number } => {
           const y = Number(attr(tag, 'y'))
           const size = parseFloat(attr(tag, 'font-size') ?? '12')
           const hidden = attr(tag, 'opacity') === '0' || attr(tag, 'fill-opacity') === '0' || attr(tag, 'fill') === 'none'
-          if (s && Number.isFinite(x) && Number.isFinite(y) && !hidden && !top.skip) {
+          const firstLive = !stack.some(f => f.live) || !liveSeen
+          if (stack.some(f => f.live)) liveSeen = true
+          if (s && Number.isFinite(x) && Number.isFinite(y) && !hidden && !top.skip && firstLive) {
             const wd = widthFor(attr(tag, 'font-family') ?? '')(s, size, parseFloat(attr(tag, 'letter-spacing') ?? '0'), Number(attr(tag, 'font-weight') ?? 400) >= 600)
             const anchor = attr(tag, 'text-anchor')
             const l = text.dx + (anchor === 'end' ? x - wd : anchor === 'middle' ? x - wd / 2 : x)
             // 2 px of tolerance each side, the glyphs' box from cap height to baseline.
-            boxes.push({ l: l + 2, r: l + wd - 2, t: text.dy + y - size * 0.72, b: text.dy + y + size * 0.12, s })
+            boxes.push({ l, r: l + wd, t: text.dy + y - size * 0.72, b: text.dy + y + size * 0.12, s, at: `${text.dx + x},${text.dy + y},${anchor ?? ''}` })
           }
         }
         text = null
@@ -173,7 +183,10 @@ const boxesOf = (svg: string, skinW: Width): { boxes: Box[]; W: number } => {
     const tm = /^\s*translate\(\s*(-?[\d.]+)(?:[\s,]+(-?[\d.]+))?\s*\)\s*$/.exec(tr)
     const other = tr !== '' && !tm
     const skip = top.skip || other || name !== 'g' && name !== 'svg' && name !== 'a' || attr(tok, 'clip-path') !== undefined || attr(tok, 'data-egg') !== undefined || attr(tok, 'opacity') === '0'
-    stack.push({ name, dx: top.dx + (tm ? Number(tm[1]) : 0), dy: top.dy + (tm ? Number(tm[2] ?? 0) : 0), skip: name === 'svg' && stack.length === 1 ? false : skip })
+    // A live text (smooth.ts liveText): a nested svg strip whose lines step by each second; only its first line is drawn now.
+    const live = name === 'svg' && stack.length > 1 && attr(tok, 'overflow') === 'hidden'
+    if (live) liveSeen = false
+    stack.push({ name, dx: top.dx + (tm ? Number(tm[1]) : 0), dy: top.dy + (tm ? Number(tm[2] ?? 0) : 0) + (live ? Number(attr(tok, 'y') ?? 0) : 0), skip: name === 'svg' && stack.length === 1 ? false : skip, ...(live ? { live: true } : {}) })
   }
   return { boxes, W }
 }
@@ -182,12 +195,14 @@ const problems = (svg: string, w: Width): string[] => {
   const out: string[] = []
   for (let i = 0; i < boxes.length; i++) {
     const a = boxes[i] as Box
-    if (a.l < -0.5 || a.r > W + 0.5) out.push(`"${a.s}" crosses the edge (${Math.round(a.l)}..${Math.round(a.r)} of ${W})`)
+    if (a.l < -2.5 || a.r > W + 2.5) out.push(`"${a.s}" crosses the edge (${Math.round(a.l)}..${Math.round(a.r)} of ${W})`)
     for (let j = i + 1; j < boxes.length; j++) {
       const b = boxes[j] as Box
       // a glitch's or chromatic copy sits within a few px of the text it copies
       if (a.s === b.s && Math.abs(a.l - b.l) < 4 && Math.abs(a.t - b.t) < 4) continue
-      if (Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 3) out.push(`"${a.s}" overlaps "${b.s}"`)
+      // texts anchored at the very same point are frames of one slot that swap in turn (a hex code cycling), never shown together
+      if (a.at === b.at) continue
+      if (Math.min(a.r, b.r) - Math.max(a.l, b.l) > -2 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 3) out.push(`"${a.s}" overlaps "${b.s}"`)
     }
   }
   return out
@@ -201,8 +216,8 @@ for (const [label, store, key] of SKINS)
       if (busy) await busyJob($, clock)
       else await quietJob($)
       const found: string[] = []
-      for (const bodyColumns of COLS) {
-        const ui = await $.ui.mount({ plugin: 'crab-progress', surface: 'desktop', component: 'AbovePrompt', props: { hasSurvey: false, isWorking: true, maxRows: 14, bodyColumns } as never })
+      for (const { cols: bodyColumns, rows: maxRows } of WIDTHS) {
+        const ui = await $.ui.mount({ plugin: 'crab-progress', surface: 'desktop', component: 'AbovePrompt', props: { hasSurvey: false, isWorking: true, maxRows, bodyColumns } as never })
         const svg = (await ui.findAll({ type: 'Svg' })).map(el => String(el.props.source))[0] ?? ''
         await ui.unmount()
         expect(svg).toContain('<text')
@@ -240,3 +255,22 @@ test('band fit: CAPRI IN CONTROL outranks CREW and the background count at every
   // The widest bands keep all three; the narrowest (about 450 px) keeps CAPRI's chip and lets CREW and the background count go.
   expect(seen).toEqual(['66:C--', '86:CWB', '106:CWB', '126:CWB', '173:CWB'])
 })
+
+// The pane, card by card, at a normal (50 columns, about 490 px) and a narrow pane (28, about 270 px), busy: no card's titles
+// and numbers overlap one another or run past the card's edge.
+const PANE = (cols: number) => ({ title: '', isFocused: false, bodyColumns: cols, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} }) as const
+for (const [label, store, key] of SKINS)
+  test(`pane fit: ${label}, busy: at a normal and a narrow pane no card's texts overlap and none crosses its edge`, { timeoutMs: 60_000 }, async ($, on) => {
+    const clock = base(on, store, true)
+    await $.session.start({ source: 'startup', cwd: '/repo', surface: 'desktop', isInteractive: true } as never)
+    await busyJob($, clock)
+    const found: string[] = []
+    for (const cols of [50, 28]) {
+      const ui = await $.ui.mount({ plugin: 'crab-progress', surface: 'desktop', component: 'Pane', requestId: 'crab-agents', props: PANE(cols) } as never)
+      const svgs = (await ui.findAll({ type: 'Svg' })).map(el => String(el.props.source))
+      await ui.unmount()
+      expect(svgs.length).toBeGreaterThan(3)
+      svgs.forEach((svg, i) => found.push(...problems(svg, widthOf(key)).map(p => `${cols} cols, card ${i}: ${p}`)))
+    }
+    expect(found).toEqual([])
+  })

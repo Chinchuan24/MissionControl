@@ -193,11 +193,15 @@ export const celebration = (W: number, H: number, egg: Egg, font: string, startA
 }
 
 // A tiny code tag for a corner: SYS.2077 // 0x3F, and a katakana line.
-export const sysTag = (x: number, y: number, egg: Egg, font: string, anchor = 'end'): string => {
+export const sysTag = (x: number, y: number, egg: Egg, font: string, anchor = 'end', minX = -Infinity): string => {
   const c = COLORS[egg]
   const code = egg === 'mentalist' ? 'CBI // SAC-01' : egg === 'redjohn' ? '☺ // 0x00' : egg === 'breakingbad' ? 'ABQ // 505' : egg === 'heisenberg' ? 'Br 35 // Ba 56' : egg === 'edgerunners2' ? 'D // 0+2=1' : egg === 'capricorn' ? 'CAPRI // 0+2=1' : egg === 'invincible' ? 'GDA // S1' : egg === 'invincible2' ? 'GDA // S3' : egg === 'boys' ? 'VNN // S1' : egg === 'boys2' ? 'SAFEHOUSE // 0' : egg === 'solidgold' ? 'GOLD // 33⅓' : egg === 'boysnoir' ? 'NOIR // 1979' : egg === 'nvidia' ? 'GPU // 0x76' : egg === 'nvidia2' ? 'RTX // ON' : egg === 'nvbooth' ? 'BOOTH // 1993' : egg === 'nvkitchen' ? 'OVEN // 425F' : egg === 'nvcompliant' ? 'LIC // REQ' : egg === 'caliper' ? 'CAL // 0.01' : egg === 'caliperlight' ? 'CAL // 0.01 L' : egg === 'bettercallsaul' ? 'ABQ // 505' : egg === 'gene' ? 'OMAHA // 402' : egg === 'corpo' ? 'ARS.2077 // 0x0A' : egg === 'netrun' ? 'NET.2076 // 0x4C' : egg === 'samurai' ? 'SAM.2013 // 0x77' : 'SYS.2077 // 0x3F'
+  // An end-anchored tag beside a card's title gives way when it would reach the title (`minX`: the title's end plus a gap).
+  if (anchor === 'end' && x - [...code].length * (7 * 0.72 + 0.8) < minX) return ''
   return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="${font}" font-size="7" letter-spacing=".8" fill="${c.dim}" fill-opacity=".8">${code}</text>`
 }
+/** A card title's right end, measured wide (heavy caps at 14 px), for `sysTag`'s room. */
+const titleEnd = (x: number, title: string): number => x + [...title].length * (14 * 0.72 + 0.8) + 12
 // Japanese text needs a Japanese face: macOS, Windows, then Linux's Noto.
 export const CJK_FONT = "'Hiragino Sans','Hiragino Kaku Gothic ProN','PingFang SC','Yu Gothic UI','Meiryo','Noto Sans CJK JP',sans-serif"
 export const KATAKANA: Record<CyberEgg, string> = { runners: 'ミッション・コントロール', netrun: 'ネットランナー', corpo: 'アラサカ', samurai: 'サムライ' }
@@ -250,9 +254,9 @@ export const breachCard = (W: number, done: number, total: number, isWorking: bo
 ${frame(0.5, 0.5, W - 1, BREACH_H - 1, `fill="${c.bg}" fill-opacity=".85" stroke="${c.a}" stroke-opacity=".35"`, 10)}
 <rect x="16" y="11" width="3" height="14" fill="${c.a}"/>
 <text x="25" y="23" font-family="${font}" font-size="14" font-weight="800" letter-spacing=".8" fill="${c.text}">BREACH PROTOCOL</text>
-${sysTag(W - 14, 22, egg, font)}
+${sysTag(W - 14, 22, egg, font, 'end', titleEnd(25, 'BREACH PROTOCOL'))}
 ${band}${sweep}${grid}
-<text x="${bx}" y="${y0 - 6}" font-family="${font}" font-size="9" font-weight="800" letter-spacing=".8" fill="${c.dim}">BUFFER ${fill}/${slots}</text>
+${bx + `BUFFER ${fill}/${slots}`.length * (9 * 0.72 + 0.8) <= W - 10 ? `<text x="${bx}" y="${y0 - 6}" font-family="${font}" font-size="9" font-weight="800" letter-spacing=".8" fill="${c.dim}">BUFFER ${fill}/${slots}</text>` : ''}
 ${buf}${daemons}
 <text x="${W - 14}" y="${BREACH_H - 10}" text-anchor="end" font-family="${font}" font-size="9" letter-spacing=".6" fill="${c.dim}">${isWorking ? 'UPLOADING DAEMONS…' : total && done >= total ? 'BREACH SUCCESSFUL' : 'AWAITING JACK-IN'}</text>
 </svg>`
@@ -286,7 +290,7 @@ export const legendsCard = (W: number, list: Legend[], egg: Egg, font: string, m
 ${frame(0.5, 0.5, W - 1, H - 1, `fill="${c.bg}" fill-opacity=".85" stroke="${c.a}" stroke-opacity=".3"`, 10)}
 <rect x="16" y="11" width="3" height="14" fill="${c.a}"/>
 <text x="25" y="23" font-family="${font}" font-size="14" font-weight="800" letter-spacing=".8" fill="${c.text}">${title}</text>
-${sysTag(W - 14, 22, egg, font)}
+${sysTag(W - 14, 22, egg, font, 'end', titleEnd(25, title))}
 ${rows}
 </svg>`
 }

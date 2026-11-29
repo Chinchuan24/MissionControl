@@ -5796,7 +5796,7 @@ const tokenSvg = (W: number, r: TokenReport, isWatching: boolean): string => {
     .map((tp, i) => {
       const y = 46 + statGridHeight(3) + i * TIP_H
       return `<circle cx="20" cy="${y + 7}" r="3.5" fill="${MOOD_COLOR[tp.level]}"${tp.level === 2 ? ' class="live"' : ''}/>
-<text class="${tp.level ? 't' : 's'}" x="30" y="${y + 11}" font-family="${FONT}" font-size="12"${tp.level ? ' font-weight="600"' : ''}>${xml(fitText(tp.text, 12, W - 44))}</text>`
+<text class="${tp.level ? 't' : 's'}" x="30" y="${y + 11}" font-family="${FONT}" font-size="12"${tp.level ? ' font-weight="600"' : ''}>${xml(fitText(tp.text, 12, (W - 44) / (tp.level ? 1.08 : 1)))}</text>`
     })
     .join('\n')
   return svg(

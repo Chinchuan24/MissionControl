@@ -139,13 +139,16 @@ export const attorneyCard = (W: number, c: Cred, gene: boolean, o: { fresh?: boo
   const H = attorneyHeight(W)
   const s = [svgOpen(W, H), frameOf(W, H, P.tile, P.line)]
   s.push(cardTitle(16, 26, 'ATTORNEY AT LAW', P.gold, P.text))
-  s.push(T(W - 16, 26, gene ? 'Omaha · Nebraska' : 'Albuquerque · New Mexico', 11, 400, P.muted, 'text-anchor="end" font-style="italic"'))
+  // the city keeps clear of the title: a narrow card leaves it out
+  const city = gene ? 'Omaha · Nebraska' : 'Albuquerque · New Mexico'
+  if (W - 16 - sansW(city, 11) * 1.06 >= 16 + serifW('ATTORNEY AT LAW', 15, 1.5, true) + 16) s.push(T(W - 16, 26, city, 11, 400, P.muted, 'text-anchor="end" font-style="italic"'))
   s.push(`<g${o.fresh ? ' class="bcs-flip"' : ''}>${bizCard(16, 46, tier, gene)}</g>`)
   const cx0 = 210
   const cw = W - 16 - cx0
   s.push(T(cx0, 56, 'RANK', 9.5, 700, P.muted, 'letter-spacing=".8"'))
   const rank = bcsRankOf(level)
-  s.push(S(cx0, 78, rank, fitBy(serifW, rank, cw, 19, 13), 700, P.text, o.fresh ? 'class="bcs-fresh"' : ''))
+  const rankFs = fitBy(serifW, rank, cw, 19, 13)
+  s.push(S(cx0, 78, clipBy(serifW, rank, rankFs, cw, 0, true), rankFs, 700, P.text, o.fresh ? 'class="bcs-fresh"' : ''))
   s.push(T(cx0, 96, clipBy(sansW, `Level ${level} · ${TIER_NAMES[tier]}`, 11.5, cw), 11.5, 400, P.sub))
   s.push(T(cx0, 120, 'NEXT CARD', 9.5, 700, P.muted, 'letter-spacing=".8"'))
   const need = xpFor(level + 1)

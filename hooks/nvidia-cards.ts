@@ -32,7 +32,10 @@ const frame = (W: number, H: number, title: string, m: NvMode, right = ''): stri
   let s = `<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="9" fill="${P.tile}" stroke="${P.line}"/>`
   s += `<path d="M12 26.5H${W - 12}" stroke="${P.copper}" stroke-width="1.3"/><circle cx="12" cy="26.5" r="2" fill="${P.bg}" stroke="${P.via}" stroke-width="1.1"/><circle cx="${W - 12}" cy="26.5" r="2" fill="${P.bg}" stroke="${P.via}" stroke-width="1.1"/>`
   s += core(14, 6, 0.86, m) + D(32, 18, title, 11, P.a2, 'letter-spacing="1.6"')
-  if (right) s += D(W - 14, 18, right, 9.5, P.sub, 'text-anchor="end" letter-spacing="1"')
+  // The right label keeps clear of the title: on a narrow card it gives its tail ("LEVEL 01 · FERMI-CLASS" to "LEVEL 01"), then goes.
+  const room = W - 14 - (32 + dinW(title, 11, 1.6) + 12)
+  const fits = [right, right.split(' · ')[0] ?? ''].find(r => r && dinW(r, 9.5, 1) <= room)
+  if (fits) s += D(W - 14, 18, fits, 9.5, P.sub, 'text-anchor="end" letter-spacing="1"')
   return s
 }
 
