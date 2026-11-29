@@ -30,11 +30,11 @@ export const GLITCH_MAX = 4
 export const GLITCH_MAX_CARD = 2
 export const glitchMs = (k: GlitchKind): number => Math.round(((KINDS.find(x => x[0] === k)?.[2] ?? 0.4) as number) * 1000)
 
-/** The chance of a burst in a 3 s slot: working one in ~12 s (KEYNOTE) or ~7 s (RTX ON), at rest one in ~50 s / ~30 s; more at
- *  85% and 95% context. A pane card: a third of that. */
+/** The chance of a burst in a 3 s slot: working one in ~7 s (KEYNOTE) or ~4.6 s (RTX ON), at rest one in ~33 s / ~19 s (the
+ *  review: twice as often, so the glitch reads at a glance); more at 85% and 95% context. A pane card: a third of that. */
 export const glitchChance = (working: boolean, ctxPct: number, m: NvMode, pane = false): number => {
   const rtx = m === 'rtx'
-  let c = working ? (rtx ? 0.45 : 0.25) : rtx ? 0.1 : 0.06
+  let c = working ? (rtx ? 0.65 : 0.42) : rtx ? 0.16 : 0.09
   if (ctxPct >= 95) c *= 2
   else if (ctxPct >= 85) c *= 1.6
   return Math.min(0.9, pane ? c / 3 : c)
@@ -122,7 +122,7 @@ const placeOf = (b: Burst, rects: Rect[], edges: Rect[], fig?: Rect): Rect | und
   const ok = rects.filter(r => r[2] >= 44 && r[3] >= 10)
   const r = ok[Math.floor(unit(`${b.seed}|r`) * ok.length)]
   if (!r) return undefined
-  const w = Math.min(r[2] - 4, 90 + unit(`${b.seed}|w`) * 220)
+  const w = Math.min(r[2] - 4, 150 + unit(`${b.seed}|w`) * 250)
   const h = Math.max(8, r[3] - 2)
   return [r[0] + 2 + unit(`${b.seed}|x`) * Math.max(0, r[2] - 4 - w), r[1] + 1 + unit(`${b.seed}|y`) * Math.max(0, r[3] - 2 - h), w, h]
 }

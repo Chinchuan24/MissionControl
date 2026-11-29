@@ -81,13 +81,13 @@ const clashes = (svg: string): string[] => {
 }
 
 // The plan is stateless and seeded: the same clock gives the same routes; the chances follow the state and the mode.
-test('nvidia trace: the ambient plan is seeded and rare (about one in 2.5 min working, 10 min at rest; RTX ON 1.5x)', () => {
+test('nvidia trace: the ambient plan is seeded (about one in 75 s working, 10 min at rest; RTX ON 1.5x)', () => {
   const day = 86_400_000
   const work = routePlan(NOW, NOW + day, routeChance(true, 40, 'keynote')).length
   const rest = routePlan(NOW, NOW + day, routeChance(false, 40, 'keynote')).length
   const rtx = routePlan(NOW, NOW + day, routeChance(true, 40, 'rtx')).length
-  expect(work).toBeGreaterThan(400)
-  expect(work).toBeLessThan(800)
+  expect(work).toBeGreaterThan(950)
+  expect(work).toBeLessThan(1_400)
   expect(rest).toBeGreaterThan(90)
   expect(rest).toBeLessThan(200)
   expect(rtx).toBeGreaterThan(work)

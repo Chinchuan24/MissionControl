@@ -2188,6 +2188,9 @@ let NV_SESSION_SEEN = false
 let nvEggRun = 0
 // phase 2B (hidden skins): NVIDIA or one of its hidden looks (the live feed and the routes follow them all).
 const isNvFam = (): boolean => isNv() || Boolean(nvHiddenOf(SKIN.id))
+// The review: KITCHEN KEYNOTE is also found by one job of 10 minutes or more (its toast says how to put it on).
+const NV_KITCHEN_JOB_MS = 600_000
+const NV_KITCHEN_FOUND = 'Ding. A 10-minute job: the oven was preheated long enough. KITCHEN KEYNOTE found (type "kitchen keynote" to wear it).'
 // The step count last seen on the band (a step turning done sends a route from the die to its pad).
 let NV_STEPS_DONE = -1
 /** What each fight level means, in the command's answer. */
@@ -7501,6 +7504,12 @@ async function finishIfIdle($: EngineInterface): Promise<void> {
   if (isNv()) {
     await nvSay($, 'job-done').catch(() => undefined)
     if (isLong) await nvSay($, 'long-job').catch(() => undefined)
+    // The review: KITCHEN KEYNOTE's second unlock (nvidia-EGGS.md H2), a single job of 10+ min: "the oven was preheated long enough".
+    // It finds its own flag (the badge, the veiled die) and says how to wear it; it never switches the skin by itself.
+    if (at - job.startedAt >= NV_KITCHEN_JOB_MS && !foundOf(await read($, cred).catch(() => BLANK_CRED), 'nv-kitchen')) {
+      await bumpCred($, c => withFound(c, 'nv-kitchen'), true).catch(() => false)
+      $.ui.toast(NV_KITCHEN_FOUND)
+    }
   }
   if (!isWorthACheer) {
     await paid

@@ -25,13 +25,16 @@ const groups = (svg: string): string[] => [...svg.matchAll(/<g data-nv="glitch" 
 test('nvidia glitch: the plan is seeded and stateless; RTX ON and a hot context come more often; rare at rest', () => {
   const n = (w: boolean, c: number, m: 'keynote' | 'rtx') => glitchPlan(NOW, NOW + DAY, glitchChance(w, c, m)).length
   expect(glitchPlan(NOW, NOW + DAY, 0.3)).toEqual(glitchPlan(NOW, NOW + DAY, 0.3))
-  // working: about one in 12 s (KEYNOTE) and one in 7 s (RTX ON); at rest about one in 50 s and 30 s
-  expect(n(true, 40, 'keynote')).toBeGreaterThan(5_500)
-  expect(n(true, 40, 'keynote')).toBeLessThan(9_000)
-  expect(n(true, 40, 'rtx')).toBeGreaterThan(n(true, 40, 'keynote') * 1.5)
-  expect(n(false, 40, 'keynote')).toBeLessThan(2_200)
+  // working: about one in 7 s (KEYNOTE) and one in 4.6 s (RTX ON); at rest about one in 33 s and 19 s (the review doubled them)
+  expect(n(true, 40, 'keynote')).toBeGreaterThan(10_500)
+  expect(n(true, 40, 'keynote')).toBeLessThan(13_800)
+  expect(n(true, 40, 'rtx')).toBeGreaterThan(n(true, 40, 'keynote') * 1.4)
+  expect(n(false, 40, 'keynote')).toBeLessThan(3_400)
+  expect(n(false, 40, 'keynote')).toBeLessThan(n(true, 40, 'keynote') / 3)
   expect(n(true, 90, 'keynote')).toBeGreaterThan(n(true, 40, 'keynote'))
-  expect(n(true, 97, 'rtx')).toBeGreaterThan(n(true, 90, 'rtx'))
+  expect(n(true, 97, 'keynote')).toBeGreaterThan(n(true, 90, 'keynote'))
+  // RTX ON at a hot context is at the cap already (0.9 a slot)
+  expect(n(true, 97, 'rtx')).toBeGreaterThanOrEqual(n(true, 90, 'rtx'))
   // every burst is short (0.3-0.5 s) and bursts never start closer than one per 3 s slot
   const p = glitchPlan(NOW, NOW + 3_600_000, 0.9)
   for (let i = 1; i < p.length; i++) expect((p[i] as { start: number }).start - (p[i - 1] as { start: number }).start).toBeGreaterThan(700)

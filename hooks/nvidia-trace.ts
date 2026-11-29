@@ -105,9 +105,10 @@ export const routeAlong = (rail: number, xa: number, xb: number, rects: Rect[], 
   return xa <= xb ? pts : pts.reverse()
 }
 
-/** The chance of an ambient route in a 30 s window: one in ~2.5 min working, ~10 min at rest, more at 85% / 95%; RTX ON 1.5x. */
+/** The chance of an ambient route in a 30 s window: one in ~75 s working (the review: was 2.5 min, too rare to see at a glance),
+ *  ~10 min at rest, more at 85% / 95%; RTX ON 1.5x. */
 export const routeChance = (working: boolean, ctxPct: number, m: NvMode): number => {
-  const base = ctxPct >= 95 ? perWindow(0.6) : ctxPct >= 85 ? perWindow(1.2) : working ? perWindow(2.5) : perWindow(10)
+  const base = ctxPct >= 95 ? perWindow(0.6) : ctxPct >= 85 ? perWindow(0.9) : working ? perWindow(1.25) : perWindow(10)
   return Math.min(1, base * (m === 'rtx' ? 1.5 : 1))
 }
 /** The ambient route starts in [t0, t1): stateless, from the seed and the clock (as Capri's hackPlan). */
@@ -240,8 +241,11 @@ export const packets = (W: number, H: number, m: NvMode, o: { inFlight: number; 
     const steps = Math.max(4, Math.round(dur * 12))
     const ph = (unit(`nvpk|${i}`) * dur).toFixed(2)
     const st = (shift: number) => `--pl:${r1(shift - per)}px;--pd:${dur.toFixed(2)}s;--ps:${steps};animation-delay:-${ph}s`
+    // the review: a fading trail behind each packet (the same rail, the same width), so the traffic reads at a glance; RTX ON's
+    // packets carry a ray-traced head
+    s += `<path class="nvP" d="${d}" fill="none" stroke="${col}" stroke-opacity=".35" stroke-width="2.4" stroke-dasharray="18 ${r1(per - 18)}" stroke-dashoffset="18" style="${st(18)}"/>`
     s += `<path class="nvP" data-nvt="packet" d="${d}" fill="none" stroke="${col}" stroke-width="2.4" stroke-dasharray="6 ${r1(per - 6)}" style="${st(0)}"/>`
-    s += `<path class="nvP" d="${d}" fill="none" stroke="${P.hot}" stroke-width="2.4" stroke-dasharray="2 ${r1(per - 2)}" stroke-dashoffset="-4" style="${st(-4)}"/>`
+    s += `<path class="nvP" d="${d}" fill="none" stroke="${m === 'rtx' ? P.ray : P.hot}" stroke-width="2.4" stroke-dasharray="2 ${r1(per - 2)}" stroke-dashoffset="-4" style="${st(-4)}"/>`
     // phase 2B: branch points on the horizontal rails, vias that blink as traffic passes (stepped, seeded)
     const hy = /^M[\d.]+ ([\d.]+)H/.exec(d)?.[1]
     if (hy) for (let b = 0; b < 4; b++) s += `<circle class="nvPv" data-nvt="pad" cx="${r1(30 + unit(`nvbr|${i}|${b}`) * (W - 60))}" cy="${hy}" r="1.8" fill="${P.hot}" style="animation-delay:-${(unit(`nvbd|${i}|${b}`) * 1.6).toFixed(2)}s"/>`

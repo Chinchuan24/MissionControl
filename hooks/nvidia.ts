@@ -138,9 +138,11 @@ export const rail = (x1: number, y1: number, x2: number, y2: number, m: NvMode):
   const [bx, by] = b as [number, number]
   // the chamfer: the trace leaves each via at 45° for 3 px (a little kink), then runs straight
   const d = v ? `M${r1(ax)} ${r1(ay)}v${r1(by - ay)}` : `M${r1(ax)} ${r1(ay - 2)}l2.5 2H${r1(bx - 2.5)}l2.5 -2`
-  const via = (x: number, y: number) => `<circle cx="${r1(x)}" cy="${r1(y)}" r="2" fill="${P.bg}" stroke="${P.via}" stroke-width="1.2"/>`
-  const glow = m === 'rtx' ? `<path d="${d}" fill="none" stroke="${P.a}" stroke-width="3" stroke-opacity=".26"/>` : ''
-  return `<g data-nv="rail">${glow}<path d="${d}" fill="none" stroke="${P.copper}" stroke-width="1.3"/>${v ? '' : `${via(ax, ay - 2)}${via(bx, by - 2)}`}</g>`
+  // RTX ON lights the board: every trace a lime core in a wide underglow, the vias lit (static, no filter); KEYNOTE stays dim copper
+  const rtx = m === 'rtx'
+  const via = (x: number, y: number) => `<circle cx="${r1(x)}" cy="${r1(y)}" r="2" fill="${P.bg}" stroke="${rtx ? P.a2 : P.via}" stroke-width="1.2"/>`
+  const glow = rtx ? `<path d="${d}" fill="none" stroke="${P.a}" stroke-width="5" stroke-opacity=".22"/>` : ''
+  return `<g data-nv="rail">${glow}<path d="${d}" fill="none" stroke="${rtx ? P.a : P.copper}" stroke-width="1.3"${rtx ? ' stroke-opacity=".8"' : ''}/>${v ? '' : `${via(ax, ay - 2)}${via(bx, by - 2)}`}</g>`
 }
 
 // ---------------------------------------------------------------- the header

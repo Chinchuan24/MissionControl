@@ -307,3 +307,24 @@ test('nvidia rtx (engine): RTX ON\'s band and pane carry the gloss and stay unde
   const p = await paneSvg($)
   expect(p).toContain('data-nv="sheen"')
 })
+
+test('nvidia hidden (engine): one job of 10+ min on NVIDIA finds KITCHEN KEYNOTE (a toast says how to wear it), once; a short job does not', { timeoutMs: 60_000 }, async ($, on) => {
+  const clock = base(on)
+  on('classic.Stop', async () => ({}) as never)
+  await $.session.start({ source: 'startup', cwd: '/repo', surface: 'desktop', isInteractive: true } as never)
+  await $.command.run({ command: 'skin', args: 'nvidia' } as never)
+  const job = async (min: number): Promise<string[]> => {
+    toasts.length = 0
+    await say($, 'Integrate wave 2 of the overnight migration')
+    await clock.advance(min * 60_000)
+    await $.turn.complete({ reason: 'answer', answer: 'done', text: 'done' } as never)
+    await $.classic.Stop({ stop_hook_active: false, background_tasks: [], session_crons: [] } as never)
+    await clock.advance(2_000)
+    return toasts.filter(t => /KITCHEN KEYNOTE found/.test(t))
+  }
+  expect(await job(4), 'a 4-minute job').toEqual([])
+  expect((await job(11)).length, 'an 11-minute job').toBe(1)
+  // the skin stays NVIDIA (it never switches by itself), and the find is once
+  expect(await bandSvg($)).not.toContain('data-nv="decor"')
+  expect(await job(12), 'found already').toEqual([])
+})
