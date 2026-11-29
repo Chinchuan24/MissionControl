@@ -75,8 +75,9 @@ export const noteNv = (ctxPct: number, inFlight: number, at: number): NvFxKind[]
 }
 
 // ---------------------------------------------------------------- the typed act (a replay, or an egg phase 2 adds)
-let TYPED: { kind: string; at: number } | undefined
-export const setNvTyped = (kind: string, at: number): void => { TYPED = { kind, at } }
+let TYPED: { kind: string; at: number; ms?: number } | undefined
+/** `ms` (phase 2B): the act's own length, so a long act (a fight, 9-12 s) holds the director and hushes the routes all through. */
+export const setNvTyped = (kind: string, at: number, ms?: number): void => { TYPED = { kind, at, ...(ms ? { ms } : {}) } }
 /** The typed act playing at `at` for `ms` (the act's own length), or undefined. */
 export const nvTyped = (at: number, ms = 6_000): { kind: string; at: number } | undefined => (TYPED && at >= TYPED.at - 1000 && at < TYPED.at + ms ? TYPED : undefined)
 export const nvTypedRaw = (): { kind: string; at: number } | undefined => TYPED
@@ -90,12 +91,16 @@ export const nvTypedRaw = (): { kind: string; at: number } | undefined => TYPED
  */
 export const NV_DIR = fightLane(new Director('nvidia', { dayOffsetMs: localOffsetMs(Date.now()) }), [])
 NV_DIR.lane('piece', { daily: [9, 18] })
+// phase 2B: the daily set pieces, one daily lane each at its own local hours (nvidia-pieces.ts adds the bits and gates the
+// month and weekday ones); after the fights, before the roamers.
+export const NV_PIECE_HOURS: [string, number, number][] = [['opener', 8, 11], ['oven', 11.5, 13.5], ['inspection', 14, 17], ['night-market', 18, 22], ['chimaek', 17, 21], ['gtc', 10, 18], ['ces', 10, 18], ['computex', 10, 18]]
+for (const [id, h0, h1] of NV_PIECE_HOURS) NV_DIR.lane(`piece-${id}`, { daily: [h0, h1] })
 NV_DIR.lane('roam', { gap: 'sometimes', chance: 0.65 })
 /** A held window: the mode swap and a typed act own the panels while they play (nothing scheduled starts near them). */
 export const nvHeld = (at: number): { startAt: number; endAt: number; id?: string }[] => {
   const out: { startAt: number; endAt: number; id?: string }[] = []
   if (MODE.since > 0 && at < MODE.since + NV_SWAP_MS + 60_000) out.push({ startAt: MODE.since, endAt: MODE.since + NV_SWAP_MS, id: 'swap' })
-  if (TYPED) out.push({ startAt: TYPED.at, endAt: TYPED.at + 6_000, id: TYPED.kind })
+  if (TYPED) out.push({ startAt: TYPED.at, endAt: TYPED.at + (TYPED.ms ?? 6_000), id: TYPED.kind })
   return out
 }
 /** What the director plays at `at` (drawn up to `ahead` ms early), or undefined. */
@@ -104,7 +109,7 @@ export const nvSlot = (at: number, working: boolean, ahead = 75_000) => NV_DIR.a
 /** The look's own short beats: they never hush the routes (a replayed route, the 85/95 plates, the card turn, the boot strip). */
 const LIGHT = new Set(['route', 'hot', 'throttle', 'turn', 'post'])
 export const nvBusy = (t0: number, t1: number, working: boolean): boolean => {
-  if (TYPED && !LIGHT.has(TYPED.kind) && TYPED.at < t1 && TYPED.at + 6_000 > t0) return true
+  if (TYPED && !LIGHT.has(TYPED.kind) && TYPED.at < t1 && TYPED.at + (TYPED.ms ?? 6_000) > t0) return true
   if (swapLive(MODE.since, t0) || swapLive(MODE.since, t1)) return true
   const s = NV_DIR.at(t0, { working, held: [] }, Math.max(0, t1 - t0))
   return Boolean(s && s.startAt < t1 && s.endAt > t0)

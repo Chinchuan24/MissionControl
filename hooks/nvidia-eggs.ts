@@ -63,7 +63,7 @@ export const fireNvTyped = (t: NvTrigger, at: number): { toast?: string; unlocks
   const last = FIRED.get(t.id)
   if (last !== undefined && at - last < (t.cooldownMs ?? 120_000)) return undefined
   FIRED.set(t.id, at)
-  if (ACTS.has(t.id)) setNvTyped(t.id, at)
+  if (ACTS.has(t.id)) setNvTyped(t.id, at, ACTS.get(t.id)?.ms)
   return { ...(t.toast ? { toast: t.toast } : {}), ...(t.unlocks ? { unlocks: t.unlocks } : {}) }
 }
 

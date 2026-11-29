@@ -9,7 +9,7 @@ import type { NvOrg } from './nvidia-cards'
 import { detourRects, traceLayer } from './nvidia-trace'
 import { nvActAt } from './nvidia-eggs'
 // phase 2B (nvidia-fights branch): the director's acts, RTX ON's gloss, the pane's route events
-import { noteNvWorking, nvSlotAct } from './nvidia-fights'
+import { noteNvWorking, nvSlotAct } from './nvidia-pieces'
 import { rtxLayer } from './nvidia-rtx'
 import { glitchLayer } from './nvidia-glitch'
 import { paneRouteLayer } from './nvidia-panetrace'
