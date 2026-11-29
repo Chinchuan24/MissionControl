@@ -46,6 +46,9 @@ export class Kit {
   still = ''
   /** Markup over the hero's figure box (x 18-56, y 36-78: no words there), outside the lane's clip. */
   fig = ''
+  private rimmed = false
+  /** A 1 px silver rim round a dark figure (the faceless coat reads on the dark board): a filter, inside this act only. */
+  rim(svg: string): string { this.rimmed = true; return `<g filter="url(#${this.act.p}rim)">${svg}</g>` }
   constructor(readonly id: string, readonly ms: number, readonly start: number, readonly W: number, readonly H: number, readonly m: NvMode, readonly L: Lane) {
     this.act = new Act({ id, ms, at: start, W, H, K: 6 })
     this.P = pal(m)
@@ -140,9 +143,10 @@ export class Kit {
   /** The act as one band layer, clipped to its lane minus the band's words. */
   done(body: string, stage: BandStage, egg: string): string {
     const cid = `${this.act.p}w`
+    const rimDef = this.rimmed ? `<filter id="${this.act.p}rim" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="1" result="d"/><feFlood flood-color="#9AA3A8"/><feComposite in2="d" operator="in" result="o"/><feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter>` : ''
     const fig = this.fig ? `<g data-egg="${egg}-fig" clip-path="url(#${cid}f)">${this.fig}</g>` : ''
     const figClip = this.fig ? `<clipPath id="${cid}f"><rect x="18" y="36" width="38" height="42"/></clipPath>` : ''
-    return this.act.done(`<defs>${laneClip(cid, this.L, stage)}${figClip}</defs><g data-egg="${egg}" clip-path="url(#${cid})">${this.scrim()}${body}</g>${fig}`, `<g data-egg="${egg}" clip-path="url(#${cid})">${this.still}</g>`)
+    return this.act.done(`<defs>${laneClip(cid, this.L, stage)}${figClip}${rimDef}</defs><g data-egg="${egg}" clip-path="url(#${cid})">${this.scrim()}${body}</g>${fig}`, `<g data-egg="${egg}" clip-path="url(#${cid})">${this.still}</g>`)
   }
 }
 /** A kit for a band act, or undefined when the band has no lane for it. */
@@ -163,9 +167,11 @@ export const capPlate = (text: string, cx: number, y: number, P: P, size = 12, c
 export const bubble = (text: string, cx: number, by: number, P: P, L: Lane): string => {
   const size = 9.5
   const w = sansW(text, size, 0, true) + 14
-  const x = clamp(cx - w / 2, L.x + 2, L.x + L.w - w - 2)
+  // beside the speaker's head (to its right, or its left near the lane's right edge), never on it
+  const right = cx + 10 + w <= L.x + L.w - 2
+  const x = clamp(right ? cx + 10 : cx - 10 - w, L.x + 2, L.x + L.w - w - 2)
   const y = Math.max(L.y + 1, by - 17)
-  const tx = clamp(cx, x + 6, x + w - 6)
+  const tx = right ? x + 6 : x + w - 9
   return `<g data-nv="bubble"><path d="M${r1(x + 2)} ${r1(y)}h${r1(w - 4)}q2 0 2 2v10q0 2 -2 2H${r1(tx + 3)}l-3 4l-1 -4H${r1(x + 2)}q-2 0 -2 -2v-10q0 -2 2 -2z" fill="#F1F5EC" stroke="#050705" stroke-width=".8"/>${T(x + 7, y + 10.5, text, size, '#050705', '', 700)}</g>`
 }
 /** An outlined customs stamp (DIN, letter-spaced), centred at (cx, cy), tilted. */

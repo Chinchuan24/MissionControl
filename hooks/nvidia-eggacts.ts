@@ -332,14 +332,14 @@ export const EGG_ROWS: EggRow[] = [
     band: k => {
       const cx = k.x(0.4)
       const ly = k.L.gy - 14 * k.sc
-      return crate(k, 0.4, 0.1, 3.9) + k.stand('c', [ps(0.1, 1.8, C.label)], 0.16) + k.stand('i', [ps(1.8, 3.9, I.stand)], 0.66, { dir: -1 }) + k.show(labelSvg(cx, ly, 'DEFINITELY NOT GPUS', '#F4F1E6', '#050705', 8), 0.9, 2.5) + k.show(labelSvg(cx, ly, 'GPUS', k.P.alert, '#050705', 9), 2.5, 3.9, { still: true })
+      return crate(k, 0.4, 0.1, 3.9) + k.rim(k.stand('c', [ps(0.1, 1.8, C.label)], 0.16)) + k.stand('i', [ps(1.8, 3.9, I.stand)], 0.66, { dir: -1 }) + k.show(labelSvg(cx, ly, 'DEFINITELY NOT GPUS', '#F4F1E6', '#050705', 8), 0.9, 2.5) + k.show(labelSvg(cx, ly, 'GPUS', k.P.alert, '#050705', 9), 2.5, 3.9, { still: true })
     } },
   { id: 'hairdryer', src: 'T46', phrases: ['hairdryer'], all: ['serial number'], ms: 5000,
     band: k => {
       const tx = k.x(0.62)
       const toaster = `<rect x="${tx}" y="${k.L.gy - 14}" width="22" height="14" rx="3" fill="#9AA3A8"/><rect x="${tx + 4}" y="${k.L.gy - 16}" width="5" height="3" fill="#16191A"/><rect x="${tx + 12}" y="${k.L.gy - 16}" width="5" height="3" fill="#16191A"/>`
       const lab = k.act.mv(labelSvg(0, 0, 'SN 0000', '#F4F1E6', '#050705', 7), [[0, k.x(0.38), k.L.gy - 20], [1.0, k.x(0.38), k.L.gy - 20], [1.6, k.x(0.5), k.L.y + 10], [2.2, tx + 11, k.L.gy - 18]], { ease: 'ease-in-out' })
-      return k.stand('c', [ps(0.1, 2.0, C.dryer)], 0.14) + k.show(cardboardSvg(k.x(0.34), k.L.gy, 30, 18), 0.1, 4.9, { still: true }) + lab + k.show(toaster, 0.1, 4.9, { still: true }) + k.stand('i', [ps(2.2, 3.0, I.stand), ps(3.0, 4.9, I.stamp)], 0.84, { dir: -1 }) + k.stamp('NOT A SERVER', 0.66, k.L.gy - 26, 3.1, 4.9, { size: 10, still: true })
+      return k.rim(k.stand('c', [ps(0.1, 2.0, C.dryer)], 0.14)) + k.show(cardboardSvg(k.x(0.34), k.L.gy, 30, 18), 0.1, 4.9, { still: true }) + lab + k.show(toaster, 0.1, 4.9, { still: true }) + k.stand('i', [ps(2.2, 3.0, I.stand), ps(3.0, 4.9, I.stamp)], 0.84, { dir: -1 }) + k.stamp('NOT A SERVER', 0.66, k.L.gy - 26, 3.1, 4.9, { size: 10, still: true })
     } },
   { id: 'nobackdoors', src: 'T47', phrases: ['no kill switches', 'no backdoors', 'no kill switch'], ms: 3000,
     band: k => ['NO BACKDOORS', 'NO KILL SWITCHES', 'NO SPYWARE'].map((t, i) => k.stamp(t, 0.18 + i * 0.32, k.L.y + k.L.h * 0.5, 0.3 + i * 0.5, 2.9, { ok: true, size: 10, still: true, rot: -4 + i * 4 })).join('') + k.show(`<title>A blog title, Aug 2025</title>`, 0.1, 2.9) + k.foot('a blog title, Aug 2025', 1.6, 2.9, { still: true }) },
@@ -351,7 +351,7 @@ export const EGG_ROWS: EggRow[] = [
       const stack = [0, 1, 2].map(i => k.act.mv(k.act.still('cf', 0, 0, 1, cs), [[0, x, k.L.gy - 8 - i * 12 * cs * 2.4], [2.4, x, k.L.gy - 8 - i * 12 * cs * 2.4], [3.2 + i * 0.2, k.x(0.16), k.L.gy - 10]], { ease: 'ease-in' })).join('')
       k.cast('cEmpty', CS.NV_COAT_EMPTY)
       const coatGone = k.act.mv(k.act.still('cEmpty', 0, 0, 1, k.sc * 0.8), [[0, x, k.L.gy - 6], [2.2, x, k.L.gy - 6], [2.3, x, k.L.y + 10], [2.9, x + 30, k.L.gy - 6]], { ease: 'ease-out' })
-      return crate(k, 0.16, 0.1, 4.9) + k.walk('c', [C.walk], 0.42, 0.1, 1.6, [ps(1.6, 2.2, C.walk)], { from: 'r', still: false }) + k.show(stack, 2.2, 4.9, { fade: 0.02 }) + coatGone + k.cap('PAPERWORK 1 · TRENCH COAT 0', 3.2, 4.9, { xf: 0.6, size: 11, still: true }) + k.act.cue('pop', 3.6, D(k.x(0.8), k.L.y + 18, 'TWEET!', 11, k.P.a2), { d: 0.8 })
+      return crate(k, 0.16, 0.1, 4.9) + k.rim(k.walk('c', [C.walk], 0.42, 0.1, 1.6, [ps(1.6, 2.2, C.walk)], { from: 'r', still: false })) + k.show(stack, 2.2, 4.9, { fade: 0.02 }) + k.rim(k.show(coatGone, 2.2, 4.9, { fade: 0.02 })) + k.cap('PAPERWORK 1 · TRENCH COAT 0', 3.2, 4.9, { xf: 0.55, size: 11, still: true }) + k.act.cue('pop', 3.6, D(k.x(0.82), k.L.y + k.L.h * 0.55, 'TWEET!', 11, k.P.a2), { d: 0.8 })
     } },
   { id: 'feeschedule', src: 'T49', phrases: ['export fee schedule'], ms: 4000,
     slide: () => ({ title: 'FEE SCHEDULE UPDATED', cards: [{ label: 'AUG 2025', sub: '15 %' }, { label: 'DEC 2025', sub: '25 %', hot: true }], foot: 'dated facts; the turnstile has no opinion', tag: 'TURNSTILE' }) },
@@ -376,14 +376,14 @@ export const EGG_ROWS: EggRow[] = [
   { id: 'whathell', src: 'T51', phrases: ['what the hell is nvidia'], ms: 6000, toast: VERIFIED.whatJobToast,
     band: k => {
       const views = PR.NV_EMBLEM_COIN_TURN.map((sp, i) => { const key = `co${i}`; k.cast(key, sp); return key })
-      const cx = k.x(0.5)
+      const cx = k.x(0.66)
       const cy = k.L.y + 4 + 16 * k.sc * 0.55
       const segs: [number, number, string][] = []
       for (let t = 0, i = 0; t < 5.9; t += 0.18, i++) segs.push([r1(t), r1(t + 0.18), views[i % views.length] as string])
       k.still += k.act.still('co0', cx, cy, 1, k.sc * 0.55)
       return k.act.actor('coin', segs, [[0, cx, cy], [5.9, cx, cy]], { sc: k.sc * 0.55 }) +
-        k.walk('rc', [['rcW1', CS.NV_RC_WALK1], ['rcW2', CS.NV_RC_WALK2]], 0.3, 0.1, 1.2, [ps(1.2, 3.2, ['rcSq', CS.NV_RC_SQUINT]), ps(3.2, 5.9, ['rcTh', CS.NV_RC_THUMBS])], { from: 'l' }) +
-        k.stand('j', [ps(0.1, 3.6, J.idle), ps(3.6, 5.9, J.bow)], 0.82, { dir: -1 }) + k.bubble(VERIFIED.whatHell, 0.3, 1.3, 3.1) + k.bubble(VERIFIED.whatJob, 0.3, 3.3, 5.8, { still: true }) + k.foot('— D. Trump, AI summit, Jul 2025', 1.4, 5.9, { still: true })
+        k.walk('rc', [['rcW1', CS.NV_RC_WALK1], ['rcW2', CS.NV_RC_WALK2]], 0.22, 0.1, 1.2, [ps(1.2, 3.2, ['rcSq', CS.NV_RC_SQUINT]), ps(3.2, 5.9, ['rcTh', CS.NV_RC_THUMBS])], { from: 'l' }) +
+        k.stand('j', [ps(0.1, 3.6, J.idle), ps(3.6, 5.9, J.bow)], 0.82, { dir: -1 }) + k.bubble(VERIFIED.whatHell, 0.22, 1.3, 3.1) + k.bubble(VERIFIED.whatJob, 0.22, 3.3, 5.8, { still: true }) + k.foot('— D. Trump, AI summit, Jul 2025', 1.4, 5.9, { still: true })
     } },
   { id: 'speaker', src: 'T52', phrases: ['put me on speaker'], ms: 4000,
     band: k => {
@@ -407,8 +407,9 @@ export const EGG_ROWS: EggRow[] = [
   { id: 'smallest', src: 'T54', phrases: ['smallest supercomputer'], ms: 6000,
     band: k => {
       const rx = k.x(0.9)
-      const rocket = k.act.mv(rocketSvg(0, 0, Math.min(110, k.L.h * 1.3)), [[0, rx, k.L.gy + 40], [0.2, rx, k.L.gy + 40], [1.4, rx, k.L.gy + 6]], { ease: 'settle' })
-      k.still += `<g transform="translate(${rx} ${k.L.gy + 6})">${rocketSvg(0, 0, Math.min(110, k.L.h * 1.3))}</g>`
+      const rh = Math.max(30, k.L.h - 14)
+      const rocket = k.act.mv(rocketSvg(0, 0, rh), [[0, rx, k.L.gy + rh + 8], [0.2, rx, k.L.gy + rh + 8], [1.4, rx, k.L.gy - 6]], { ease: 'settle' })
+      k.still += `<g transform="translate(${rx} ${k.L.gy - 6})">${rocketSvg(0, 0, rh)}</g>`
       const box = k.act.mv(goldBox(0, 0, 0.9), [[0, k.x(0.3), k.L.gy - 26 * k.sc], [2.0, k.x(0.3), k.L.gy - 26 * k.sc], [2.8, k.x(0.52), k.L.gy - 26 * k.sc]], { ease: 'ease-in-out' })
       return rocket + k.stand('j', [ps(0.1, 4.0, J.present), ps(4.0, 5.9, J.wave)], 0.26) + k.stand('bt', [ps(0.1, 2.8, ['btWave', CS.NV_BT_WAVE]), ps(2.8, 5.9, ['btRx', CS.NV_BT_RECEIVE])], 0.6, { dir: -1 }) + k.show(box, 1.0, 5.9) + k.cap('SMALLEST SUPERCOMPUTER · BIGGEST ROCKET · OCT 2025', 3.0, 5.9, { xf: 0.45, size: 10, still: true })
     } },
